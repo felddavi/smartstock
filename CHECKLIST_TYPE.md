@@ -98,7 +98,7 @@
     - Props, filtros, estados da listagem e `api.delete` tipados sem `any` e com `unknown` nos `catch`.
     - `npm run typecheck`, `npm run lint` e `npm run build` passam.
 
-- [ ] **T4.4b. Finalizar tipagem de `ProdutosView.tsx` (Parte 2: Drawer, refs, timer, validação e `POST /api/produtos`)**
+- [x] **T4.4b. Finalizar tipagem de `ProdutosView.tsx` (Parte 2: Drawer, refs, timer, validação e `POST /api/produtos`)**
   - **Objetivo:** Concluir a tipagem estrita do Drawer de cadastro, dos 3 `useRef` (incluindo timer), da validação do formulário e da submissão `POST /api/produtos`.
   - **Arquivos:** `src/views/ProdutosView.tsx`.
   - **Dependência:** Depende de **T4.4a**.

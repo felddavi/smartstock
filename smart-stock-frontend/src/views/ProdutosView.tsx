@@ -1,8 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type MouseEvent,
+  type TransitionEvent
+} from 'react';
 import axios from 'axios';
 import { ArrowLeftRight, Plus, Scale, Search, Trash2, X } from 'lucide-react';
 import api from '../api';
-import type { Produto } from '../types/dominio';
+import type { Produto, ProdutoRequestDTO } from '../types/dominio';
 import type { ChaveStatusEstoque, MostrarToast } from '../types/ui';
 import { obterStatusEstoque } from '../utils/estoqueStatus';
 import { extrairMensagemErro } from '../utils/mensagemErro';
@@ -50,8 +59,10 @@ function normalizarTexto(valor: string | null | undefined): string {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
-function validarFormularioProduto(valores: FormularioProduto): Record<string, string> {
-  const erros: Record<string, string> = {};
+type ErrosFormularioProduto = Partial<Record<keyof FormularioProduto, string>>;
+
+function validarFormularioProduto(valores: FormularioProduto): ErrosFormularioProduto {
+  const erros: ErrosFormularioProduto = {};
 
   if (!valores.nome.trim()) {
     erros.nome = 'O nome é obrigatório';
@@ -103,11 +114,11 @@ function ProdutosView({
   const [categoriaFiltro, setCategoriaFiltro] = useState('');
   const [statusFiltro, setStatusFiltro] = useState<StatusFiltro>('');
 
-  // Estados do Drawer lateral de Novo Produto (tipagem fina concluída na T4.4b)
+  // Estados do Drawer lateral de Novo Produto
   const [drawerMontado, setDrawerMontado] = useState(false);
   const [drawerAberto, setDrawerAberto] = useState(false);
   const [formulario, setFormulario] = useState<FormularioProduto>(FORM_INICIAL);
-  const [errosForm, setErrosForm] = useState<Record<string, string>>({});
+  const [errosForm, setErrosForm] = useState<ErrosFormularioProduto>({});
   const [enviando, setEnviando] = useState(false);
 
   const botaoNovoProdutoRef = useRef<HTMLButtonElement>(null);
@@ -246,10 +257,22 @@ function ProdutosView({
     };
   }, []);
 
-  const aoAlterarCampo = (campo: keyof FormularioProduto, valor: string) => {
-    setFormulario((anterior) => ({ ...anterior, [campo]: valor }));
-    if (errosForm[campo]) {
-      setErrosForm((anterior) => ({ ...anterior, [campo]: '' }));
+  const aoAlterarCampo =
+    (campo: keyof FormularioProduto) => (evento: ChangeEvent<HTMLInputElement>) => {
+      const { value } = evento.target;
+      setFormulario((anterior) => ({ ...anterior, [campo]: value }));
+      if (errosForm[campo]) {
+        setErrosForm((anterior) => ({ ...anterior, [campo]: '' }));
+      }
+    };
+
+  const aoClicarNoBackdrop = (evento: MouseEvent<HTMLDivElement>) => {
+    if (evento.target === evento.currentTarget) fecharDrawer();
+  };
+
+  const aoFinalizarTransicaoDrawer = (evento: TransitionEvent<HTMLElement>) => {
+    if (evento.target === evento.currentTarget && !drawerAberto) {
+      finalizarFechamentoDrawer();
     }
   };
 
@@ -261,15 +284,17 @@ function ProdutosView({
       return;
     }
 
+    const payload: ProdutoRequestDTO = {
+      nome: formulario.nome.trim(),
+      categoria: formulario.categoria.trim(),
+      preco: Number(Number(formulario.preco).toFixed(2)),
+      quantidade: Number(formulario.quantidade),
+      estoqueMinimo: Number(formulario.estoqueMinimo)
+    };
+
     setEnviando(true);
     try {
-      await api.post(API_PRODUTOS_URL, {
-        nome: formulario.nome.trim(),
-        categoria: formulario.categoria.trim(),
-        preco: Number(Number(formulario.preco).toFixed(2)),
-        quantidade: Number(formulario.quantidade),
-        estoqueMinimo: Number(formulario.estoqueMinimo)
-      });
+      await api.post<Produto>(API_PRODUTOS_URL, payload);
 
       mostrarToast('sucesso', 'Produto cadastrado com sucesso!');
       setEnviando(false);
@@ -532,9 +557,7 @@ function ProdutosView({
         <>
           <div
             className={`drawer-backdrop ${drawerAberto ? 'is-open' : ''}`}
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget) fecharDrawer();
-            }}
+            onMouseDown={aoClicarNoBackdrop}
             aria-hidden="true"
           />
 
@@ -543,11 +566,7 @@ function ProdutosView({
             role="dialog"
             aria-modal="true"
             aria-labelledby="titulo-drawer-produto"
-            onTransitionEnd={(e) => {
-              if (e.target === e.currentTarget && !drawerAberto) {
-                finalizarFechamentoDrawer();
-              }
-            }}
+            onTransitionEnd={aoFinalizarTransicaoDrawer}
           >
             <div className="drawer-header">
               <h3 id="titulo-drawer-produto" className="produtos-drawer-titulo">
@@ -580,7 +599,7 @@ function ProdutosView({
                     type="text"
                     placeholder="Ex: Teclado Mecânico"
                     value={formulario.nome}
-                    onChange={(e) => aoAlterarCampo('nome', e.target.value)}
+                    onChange={aoAlterarCampo('nome')}
                     aria-invalid={Boolean(errosForm.nome)}
                     required
                   />
@@ -599,7 +618,7 @@ function ProdutosView({
                     type="text"
                     placeholder="Ex: Periféricos"
                     value={formulario.categoria}
-                    onChange={(e) => aoAlterarCampo('categoria', e.target.value)}
+                    onChange={aoAlterarCampo('categoria')}
                     aria-invalid={Boolean(errosForm.categoria)}
                     required
                   />
@@ -620,7 +639,7 @@ function ProdutosView({
                     min="0.01"
                     placeholder="0,00"
                     value={formulario.preco}
-                    onChange={(e) => aoAlterarCampo('preco', e.target.value)}
+                    onChange={aoAlterarCampo('preco')}
                     aria-invalid={Boolean(errosForm.preco)}
                     required
                   />
@@ -641,7 +660,7 @@ function ProdutosView({
                     min="0"
                     placeholder="0"
                     value={formulario.quantidade}
-                    onChange={(e) => aoAlterarCampo('quantidade', e.target.value)}
+                    onChange={aoAlterarCampo('quantidade')}
                     aria-invalid={Boolean(errosForm.quantidade)}
                     required
                   />
@@ -662,7 +681,7 @@ function ProdutosView({
                     min="0"
                     placeholder="Ex: 5"
                     value={formulario.estoqueMinimo}
-                    onChange={(e) => aoAlterarCampo('estoqueMinimo', e.target.value)}
+                    onChange={aoAlterarCampo('estoqueMinimo')}
                     aria-invalid={Boolean(errosForm.estoqueMinimo)}
                     required
                   />
