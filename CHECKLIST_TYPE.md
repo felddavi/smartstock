@@ -22,7 +22,7 @@
     - `ui.ts` exporta `PaginaAtiva`, `TipoToast`, `Toast`, `MostrarToast`, `ChaveStatusEstoque` e `StatusEstoque`.
     - Zero `any`; `npm run typecheck`, `npm run lint` e `npm run build` passam.
 
-- [ ] **T2.1. Migrar `src/api.js` e `src/utils/` para TypeScript**
+- [x] **T2.1. Migrar `src/api.js` e `src/utils/` para TypeScript**
   - **Objetivo:** Renomear via `git mv`, tipar o cliente Axios e os utilitários, e ajustar eventuais imports com extensão em arquivos consumidores (inclusive `.jsx`).
   - **Arquivos:** `src/api.ts`, `src/utils/mensagemErro.ts`, `src/utils/estoqueStatus.ts` (+ consumidores, se houver import com extensão).
   - **Dependência:** Depende de **T1.1**.
