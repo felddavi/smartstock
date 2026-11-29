@@ -2,25 +2,48 @@ import { useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, FileDown, RotateCcw, Search, X } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import type { Movimentacao, TipoMovimentacao } from '../types/dominio';
+import type { MostrarToast } from '../types/ui';
 
-const TIPOS_MOVIMENTACAO = {
+type DirecaoMovimentacao = 'entrada' | 'saida';
+type DirecaoFiltro = '' | DirecaoMovimentacao;
+type TipoFiltro = '' | TipoMovimentacao;
+
+interface InfoTipoMovimentacao {
+  rotulo: string;
+  direcao: DirecaoMovimentacao;
+}
+
+interface OpcaoTipo extends InfoTipoMovimentacao {
+  valor: TipoMovimentacao;
+}
+
+interface HistoricoViewProps {
+  movimentacoes: Movimentacao[];
+  carregando: boolean;
+  mostrarToast: MostrarToast;
+}
+
+const TIPOS_MOVIMENTACAO: Record<TipoMovimentacao, InfoTipoMovimentacao> = {
   ENTRADA_REPOSICAO: { rotulo: 'Reposição', direcao: 'entrada' },
   ENTRADA_DEVOLUCAO: { rotulo: 'Devolução', direcao: 'entrada' },
   SAIDA_VENDA: { rotulo: 'Venda', direcao: 'saida' },
   SAIDA_AVARIA: { rotulo: 'Avaria / Perda', direcao: 'saida' }
 };
 
-const OPCOES_TIPO = Object.entries(TIPOS_MOVIMENTACAO).map(([valor, info]) => ({
-  valor,
-  ...info
-}));
+const OPCOES_TIPO: OpcaoTipo[] = (Object.keys(TIPOS_MOVIMENTACAO) as TipoMovimentacao[]).map(
+  (valor) => ({
+    valor,
+    ...TIPOS_MOVIMENTACAO[valor]
+  })
+);
 
 const formatadorDataHora = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
   timeStyle: 'short'
 });
 
-function normalizarTexto(valor) {
+function normalizarTexto(valor: string | null | undefined): string {
   return String(valor ?? '')
     .toLowerCase()
     .trim()
@@ -28,38 +51,39 @@ function normalizarTexto(valor) {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
-function formatarDataHora(valor) {
+function formatarDataHora(valor: string | null | undefined): string {
   if (!valor) return '-';
   const data = new Date(valor);
   if (Number.isNaN(data.getTime())) return String(valor);
   return formatadorDataHora.format(data);
 }
 
-function obterInfoTipo(tipoMovimentacao) {
-  return (
-    TIPOS_MOVIMENTACAO[tipoMovimentacao] ?? {
-      rotulo: tipoMovimentacao || '-',
-      direcao: 'saida'
-    }
-  );
+function obterInfoTipo(tipoMovimentacao: TipoMovimentacao | string | undefined): InfoTipoMovimentacao {
+  if (tipoMovimentacao && tipoMovimentacao in TIPOS_MOVIMENTACAO) {
+    return TIPOS_MOVIMENTACAO[tipoMovimentacao as TipoMovimentacao];
+  }
+  return {
+    rotulo: tipoMovimentacao || '-',
+    direcao: 'saida'
+  };
 }
 
-function HistoricoView({ movimentacoes, carregando, mostrarToast }) {
-  const [direcaoFiltro, setDirecaoFiltro] = useState('');
-  const [tipoFiltro, setTipoFiltro] = useState('');
+function HistoricoView({ movimentacoes, carregando, mostrarToast }: HistoricoViewProps) {
+  const [direcaoFiltro, setDirecaoFiltro] = useState<DirecaoFiltro>('');
+  const [tipoFiltro, setTipoFiltro] = useState<TipoFiltro>('');
   const [busca, setBusca] = useState('');
 
-  const listaMovimentacoes = useMemo(
+  const listaMovimentacoes = useMemo<Movimentacao[]>(
     () => (Array.isArray(movimentacoes) ? movimentacoes.filter(Boolean) : []),
     [movimentacoes]
   );
 
-  const opcoesTipoDisponiveis = useMemo(() => {
+  const opcoesTipoDisponiveis = useMemo<OpcaoTipo[]>(() => {
     if (!direcaoFiltro) return OPCOES_TIPO;
     return OPCOES_TIPO.filter((item) => item.direcao === direcaoFiltro);
   }, [direcaoFiltro]);
 
-  const movimentacoesFiltradas = useMemo(() => {
+  const movimentacoesFiltradas = useMemo<Movimentacao[]>(() => {
     const termoBusca = normalizarTexto(busca);
 
     return listaMovimentacoes.filter((mov) => {
@@ -75,7 +99,7 @@ function HistoricoView({ movimentacoes, carregando, mostrarToast }) {
 
   const temFiltroAtivo = Boolean(direcaoFiltro || tipoFiltro || busca.trim());
 
-  const aoAlterarDirecao = (novaDirecao) => {
+  const aoAlterarDirecao = (novaDirecao: DirecaoFiltro) => {
     setDirecaoFiltro(novaDirecao);
     if (tipoFiltro && novaDirecao) {
       const infoTipoAtual = TIPOS_MOVIMENTACAO[tipoFiltro];
@@ -106,7 +130,7 @@ function HistoricoView({ movimentacoes, carregando, mostrarToast }) {
     doc.setFontSize(9.5);
     doc.text(`Emitido em: ${formatadorDataHora.format(agora)}`, 14, 23);
 
-    const partesFiltro = [];
+    const partesFiltro: string[] = [];
     if (direcaoFiltro) {
       partesFiltro.push(`Direção: ${direcaoFiltro === 'entrada' ? 'Entradas' : 'Saídas'}`);
     }
@@ -123,7 +147,7 @@ function HistoricoView({ movimentacoes, carregando, mostrarToast }) {
       inicioTabelaY = 35;
     }
 
-    const linhas = movimentacoesFiltradas.map((mov) => {
+    const linhas: string[][] = movimentacoesFiltradas.map((mov) => {
       const info = obterInfoTipo(mov.tipoMovimentacao);
       const sinal = info.direcao === 'entrada' ? '+' : '-';
       const qtd = mov.quantidade != null ? `${sinal}${mov.quantidade}` : '-';
@@ -208,7 +232,7 @@ function HistoricoView({ movimentacoes, carregando, mostrarToast }) {
               id="filtro-direcao"
               className="form-control"
               value={direcaoFiltro}
-              onChange={(e) => aoAlterarDirecao(e.target.value)}
+              onChange={(e) => aoAlterarDirecao(e.target.value as DirecaoFiltro)}
             >
               <option value="">Todas</option>
               <option value="entrada">Entradas</option>
@@ -224,7 +248,7 @@ function HistoricoView({ movimentacoes, carregando, mostrarToast }) {
               id="filtro-tipo"
               className="form-control"
               value={tipoFiltro}
-              onChange={(e) => setTipoFiltro(e.target.value)}
+              onChange={(e) => setTipoFiltro(e.target.value as TipoFiltro)}
             >
               <option value="">Todos</option>
               {opcoesTipoDisponiveis.map((opcao) => (

@@ -66,7 +66,7 @@
     - Renomeação feita com `git mv`; nenhum import com `.js` ou `.jsx` para arquivos já migrados; zero `any`.
     - `npm run typecheck`, `npm run lint` e `npm run build` passam.
 
-- [ ] **T4.2. Migrar `HistoricoView.jsx` para `HistoricoView.tsx`**
+- [x] **T4.2. Migrar `HistoricoView.jsx` para `HistoricoView.tsx`**
   - **Objetivo:** Renomear via `git mv`, tipar filtros de `TipoMovimentacao`, formatação de data e `jsPDF`/`autoTable`, e ajustar imports em consumidores (inclusive `.jsx`).
   - **Arquivos:** `src/views/HistoricoView.tsx` (+ consumidores, se houver import com extensão).
   - **Dependência:** Depende de **T4.1**.
