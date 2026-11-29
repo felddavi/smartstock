@@ -87,7 +87,7 @@
     - Type guard no `.filter` de `itensCarrinho` sem `any`; payload `VendaRequestDTO` e resposta `VendaResponseDTO`.
     - `npm run typecheck`, `npm run lint` e `npm run build` passam.
 
-- [ ] **T4.4a. Migrar `ProdutosView.jsx` → `ProdutosView.tsx` (Parte 1: renomeação, tipos locais, filtros e tabela)**
+- [x] **T4.4a. Migrar `ProdutosView.jsx` → `ProdutosView.tsx` (Parte 1: renomeação, tipos locais, filtros e tabela)**
   - **Objetivo:** Apresentar plano curto (até 5 linhas) antes de editar, renomear via `git mv` e tipar props, tipos do formulário, filtros, tabela e exclusão (`api.delete`).
   - **Arquivos:** `src/views/ProdutosView.tsx` (+ consumidores, se houver import com extensão).
   - **Dependência:** Depende de **T4.3**.

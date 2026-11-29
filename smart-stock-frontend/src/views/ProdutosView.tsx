@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import axios from 'axios';
 import { ArrowLeftRight, Plus, Scale, Search, Trash2, X } from 'lucide-react';
 import api from '../api';
+import type { Produto } from '../types/dominio';
+import type { ChaveStatusEstoque, MostrarToast } from '../types/ui';
 import { obterStatusEstoque } from '../utils/estoqueStatus';
 import { extrairMensagemErro } from '../utils/mensagemErro';
 
@@ -12,7 +15,26 @@ const formatadorBRL = new Intl.NumberFormat('pt-BR', {
   currency: 'BRL'
 });
 
-const FORM_INICIAL = {
+interface FormularioProduto {
+  nome: string;
+  categoria: string;
+  preco: string;
+  quantidade: string;
+  estoqueMinimo: string;
+}
+
+type StatusFiltro = '' | ChaveStatusEstoque;
+
+interface ProdutosViewProps {
+  produtos: Produto[];
+  carregando: boolean;
+  onRecarregar: () => Promise<void> | void;
+  onAbrirMovimentacao: (produto: Produto) => void;
+  onAbrirAjuste: (produto: Produto) => void;
+  mostrarToast: MostrarToast;
+}
+
+const FORM_INICIAL: FormularioProduto = {
   nome: '',
   categoria: '',
   preco: '',
@@ -20,7 +42,7 @@ const FORM_INICIAL = {
   estoqueMinimo: ''
 };
 
-function normalizarTexto(valor) {
+function normalizarTexto(valor: string | null | undefined): string {
   return String(valor ?? '')
     .toLowerCase()
     .trim()
@@ -28,8 +50,8 @@ function normalizarTexto(valor) {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
-function validarFormularioProduto(valores) {
-  const erros = {};
+function validarFormularioProduto(valores: FormularioProduto): Record<string, string> {
+  const erros: Record<string, string> = {};
 
   if (!valores.nome.trim()) {
     erros.nome = 'O nome é obrigatório';
@@ -76,29 +98,29 @@ function ProdutosView({
   onAbrirMovimentacao,
   onAbrirAjuste,
   mostrarToast
-}) {
+}: ProdutosViewProps) {
   const [busca, setBusca] = useState('');
   const [categoriaFiltro, setCategoriaFiltro] = useState('');
-  const [statusFiltro, setStatusFiltro] = useState('');
+  const [statusFiltro, setStatusFiltro] = useState<StatusFiltro>('');
 
-  // Estados do Drawer lateral de Novo Produto
+  // Estados do Drawer lateral de Novo Produto (tipagem fina concluída na T4.4b)
   const [drawerMontado, setDrawerMontado] = useState(false);
   const [drawerAberto, setDrawerAberto] = useState(false);
-  const [formulario, setFormulario] = useState(FORM_INICIAL);
-  const [errosForm, setErrosForm] = useState({});
+  const [formulario, setFormulario] = useState<FormularioProduto>(FORM_INICIAL);
+  const [errosForm, setErrosForm] = useState<Record<string, string>>({});
   const [enviando, setEnviando] = useState(false);
 
-  const botaoNovoProdutoRef = useRef(null);
-  const primeiroCampoRef = useRef(null);
-  const timerFechamentoRef = useRef(null);
+  const botaoNovoProdutoRef = useRef<HTMLButtonElement>(null);
+  const primeiroCampoRef = useRef<HTMLInputElement>(null);
+  const timerFechamentoRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const listaProdutos = useMemo(
+  const listaProdutos = useMemo<Produto[]>(
     () => (Array.isArray(produtos) ? produtos.filter(Boolean) : []),
     [produtos]
   );
 
-  const categoriasDisponiveis = useMemo(() => {
-    const unicas = new Set();
+  const categoriasDisponiveis = useMemo<string[]>(() => {
+    const unicas = new Set<string>();
     listaProdutos.forEach((produto) => {
       const cat = String(produto.categoria ?? '').trim();
       if (cat) unicas.add(cat);
@@ -106,7 +128,7 @@ function ProdutosView({
     return Array.from(unicas).sort((a, b) => a.localeCompare(b, 'pt-BR'));
   }, [listaProdutos]);
 
-  const produtosFiltrados = useMemo(() => {
+  const produtosFiltrados = useMemo<Produto[]>(() => {
     const termoBusca = normalizarTexto(busca);
     return listaProdutos.filter((produto) => {
       const correspondeNome =
@@ -197,7 +219,7 @@ function ProdutosView({
   useEffect(() => {
     if (!drawerMontado) return undefined;
 
-    const aoPressionarTecla = (evento) => {
+    const aoPressionarTecla = (evento: KeyboardEvent) => {
       if (evento.key === 'Escape' && !enviando) {
         setDrawerAberto(false);
         const semAnimacao = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -224,14 +246,14 @@ function ProdutosView({
     };
   }, []);
 
-  const aoAlterarCampo = (campo, valor) => {
+  const aoAlterarCampo = (campo: keyof FormularioProduto, valor: string) => {
     setFormulario((anterior) => ({ ...anterior, [campo]: valor }));
     if (errosForm[campo]) {
       setErrosForm((anterior) => ({ ...anterior, [campo]: '' }));
     }
   };
 
-  const handleSalvarProduto = async (evento) => {
+  const handleSalvarProduto = async (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
     const erros = validarFormularioProduto(formulario);
     if (Object.keys(erros).length > 0) {
@@ -262,7 +284,7 @@ function ProdutosView({
         );
       }
       onRecarregar();
-    } catch (erroApi) {
+    } catch (erroApi: unknown) {
       console.error('Erro ao cadastrar produto:', erroApi);
       mostrarToast(
         'erro',
@@ -272,21 +294,28 @@ function ProdutosView({
     }
   };
 
-  const handleExcluirProduto = async (produto) => {
+  const handleExcluirProduto = async (produto: Produto) => {
     if (!window.confirm(`Tem certeza que deseja excluir "${produto.nome}"?`)) return;
 
     try {
       await api.delete(`${API_PRODUTOS_URL}/${produto.id}`);
       mostrarToast('info', 'Produto excluído com sucesso.');
       onRecarregar();
-    } catch (erroExclusao) {
+    } catch (erroExclusao: unknown) {
       console.error('Erro ao excluir produto:', erroExclusao);
-      const statusHttp = erroExclusao?.response?.status;
-      const dados = erroExclusao?.response?.data;
+      const statusHttp = axios.isAxiosError(erroExclusao)
+        ? erroExclusao.response?.status
+        : undefined;
+      const dados: unknown = axios.isAxiosError(erroExclusao)
+        ? erroExclusao.response?.data
+        : undefined;
       const ehErroGenericoVinculo =
         statusHttp === 500 ||
         statusHttp === 409 ||
-        (typeof dados === 'object' && dados?.error === 'Internal Server Error');
+        (dados !== null &&
+          typeof dados === 'object' &&
+          'error' in dados &&
+          (dados as { error?: unknown }).error === 'Internal Server Error');
 
       if (ehErroGenericoVinculo) {
         mostrarToast(
@@ -375,7 +404,7 @@ function ProdutosView({
               id="filtro-status"
               className="form-control"
               value={statusFiltro}
-              onChange={(e) => setStatusFiltro(e.target.value)}
+              onChange={(e) => setStatusFiltro(e.target.value as StatusFiltro)}
             >
               <option value="">Todos</option>
               <option value="normal">Normal</option>
