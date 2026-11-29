@@ -109,7 +109,7 @@
     - `errosForm` tipado como `Partial<Record<keyof FormularioProduto, string>>`; payload `ProdutoRequestDTO`; zero `any`.
     - `npm run typecheck`, `npm run lint` e `npm run build` passam.
 
-- [ ] **T5.1. Migrar `App.jsx` e `main.jsx` para `.tsx` e atualizar `index.html`**
+- [x] **T5.1. Migrar `App.jsx` e `main.jsx` para `.tsx` e atualizar `index.html`**
   - **Objetivo:** Renomear via `git mv`, tipar o componente raiz e o bootstrap, remover o import explícito `./App.jsx` em `main.tsx` e apontar `index.html` para `/src/main.tsx`.
   - **Arquivos:** `src/App.tsx`, `src/main.tsx`, `index.html`.
   - **Dependência:** Depende de **T4.4b**.

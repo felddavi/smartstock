@@ -10,6 +10,8 @@ import AjusteModal from './components/AjusteModal';
 import InicioView from './views/InicioView';
 import ProdutosView from './views/ProdutosView';
 import HistoricoView from './views/HistoricoView';
+import type { Movimentacao, Produto } from './types/dominio';
+import type { MostrarToast, PaginaAtiva, Toast } from './types/ui';
 import { extrairMensagemErro } from './utils/mensagemErro';
 
 const API_PRODUTOS_URL = '/api/produtos';
@@ -18,31 +20,31 @@ const MAX_TOASTS_VISIVEIS = 3;
 
 function App() {
   // Estado global de dados
-  const [produtos, setProdutos] = useState([]);
-  const [movimentacoes, setMovimentacoes] = useState([]);
+  const [produtos, setProdutos] = useState<Produto[]>([]);
+  const [movimentacoes, setMovimentacoes] = useState<Movimentacao[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
 
   // Navegação por estado: 'inicio' | 'produtos' | 'historico' | 'caixa'
-  const [paginaAtiva, setPaginaAtiva] = useState('produtos');
+  const [paginaAtiva, setPaginaAtiva] = useState<PaginaAtiva>('produtos');
   const [sidebarRecolhida, setSidebarRecolhida] = useState(false);
   const [sidebarMobileAberta, setSidebarMobileAberta] = useState(false);
 
   // Modais de estoque (produto selecionado ou null)
-  const [produtoMovimentacao, setProdutoMovimentacao] = useState(null);
-  const [produtoAjuste, setProdutoAjuste] = useState(null);
+  const [produtoMovimentacao, setProdutoMovimentacao] = useState<Produto | null>(null);
+  const [produtoAjuste, setProdutoAjuste] = useState<Produto | null>(null);
 
   // Toasts
-  const [toasts, setToasts] = useState([]);
+  const [toasts, setToasts] = useState<Toast[]>([]);
   const proximoToastId = useRef(0);
 
-  const mostrarToast = useCallback((tipo, mensagem) => {
+  const mostrarToast = useCallback<MostrarToast>((tipo, mensagem) => {
     proximoToastId.current += 1;
-    const novoToast = { id: proximoToastId.current, tipo, mensagem: String(mensagem) };
+    const novoToast: Toast = { id: proximoToastId.current, tipo, mensagem: String(mensagem) };
     setToasts((anteriores) => [...anteriores, novoToast].slice(-MAX_TOASTS_VISIVEIS));
   }, []);
 
-  const fecharToast = useCallback((id) => {
+  const fecharToast = useCallback((id: number) => {
     setToasts((anteriores) => anteriores.filter((toast) => toast.id !== id));
   }, []);
 
@@ -52,12 +54,12 @@ function App() {
     setErro('');
     try {
       const [respostaProdutos, respostaMovimentacoes] = await Promise.all([
-        api.get(API_PRODUTOS_URL),
-        api.get(API_MOVIMENTACOES_URL)
+        api.get<Produto[]>(API_PRODUTOS_URL),
+        api.get<Movimentacao[]>(API_MOVIMENTACOES_URL)
       ]);
       setProdutos(Array.isArray(respostaProdutos.data) ? respostaProdutos.data : []);
       setMovimentacoes(Array.isArray(respostaMovimentacoes.data) ? respostaMovimentacoes.data : []);
-    } catch (erroCarga) {
+    } catch (erroCarga: unknown) {
       console.error('Erro ao carregar dados:', erroCarga);
       const mensagem = extrairMensagemErro(erroCarga, 'Falha ao carregar os dados.');
       setErro(mensagem);
@@ -71,7 +73,7 @@ function App() {
     recarregar();
   }, [recarregar]);
 
-  const navegarPara = (pagina) => {
+  const navegarPara = (pagina: PaginaAtiva) => {
     setPaginaAtiva(pagina);
     setSidebarMobileAberta(false);
   };
