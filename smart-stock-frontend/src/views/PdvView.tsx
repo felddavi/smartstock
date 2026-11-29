@@ -10,17 +10,39 @@ import {
   X
 } from 'lucide-react';
 import api from '../api';
+import type { Produto, VendaRequestDTO, VendaResponseDTO } from '../types/dominio';
+import type { MostrarToast } from '../types/ui';
 import { extrairMensagemErro } from '../utils/mensagemErro';
 
 const CENTAVOS_POR_REAL = 100;
 const API_VENDAS_URL = '/api/vendas';
 
+interface ItemCarrinho {
+  produtoId: number;
+  quantidade: number;
+}
+
+interface ItemCarrinhoDetalhado extends ItemCarrinho {
+  produto: Produto;
+  saldo: number;
+  unitarioCentavos: number;
+  subtotalCentavos: number;
+}
+
+interface PdvViewProps {
+  produtos: Produto[];
+  onVendaConcluida?: () => Promise<void> | void;
+  mostrarToast?: MostrarToast;
+}
+
 // Converte o preço para centavos inteiros e evita erros de ponto flutuante na soma
-const precoEmCentavos = (preco) => Math.round(Number(preco ?? 0) * CENTAVOS_POR_REAL);
+const precoEmCentavos = (preco: number | null | undefined): number =>
+  Math.round(Number(preco ?? 0) * CENTAVOS_POR_REAL);
 
-const formatarMoeda = (centavos) => `R$ ${(centavos / CENTAVOS_POR_REAL).toFixed(2)}`;
+const formatarMoeda = (centavos: number): string =>
+  `R$ ${(centavos / CENTAVOS_POR_REAL).toFixed(2)}`;
 
-const normalizarTexto = (valor) =>
+const normalizarTexto = (valor: string | null | undefined): string =>
   String(valor ?? '')
     .toLowerCase()
     .trim()
@@ -29,14 +51,11 @@ const normalizarTexto = (valor) =>
 
 /**
  * Balcão de Venda Rápida (PDV).
- * @param {Array} produtos lista carregada pelo App
- * @param {Function} onVendaConcluida callback chamado após a venda (recarrega produtos e movimentações)
- * @param {Function} mostrarToast callback de notificação global
  */
-function PdvView({ produtos, onVendaConcluida, mostrarToast }) {
+function PdvView({ produtos, onVendaConcluida, mostrarToast }: PdvViewProps) {
   const [buscaPdv, setBuscaPdv] = useState('');
   // Carrinho guarda só id e quantidade; nome, preço e saldo vêm sempre da lista atual de produtos
-  const [carrinho, setCarrinho] = useState([]);
+  const [carrinho, setCarrinho] = useState<ItemCarrinho[]>([]);
   const [enviandoVenda, setEnviandoVenda] = useState(false);
   const [mensagemErro, setMensagemErro] = useState('');
 
@@ -44,8 +63,8 @@ function PdvView({ produtos, onVendaConcluida, mostrarToast }) {
     setMensagemErro('');
   };
 
-  const listaProdutos = Array.isArray(produtos) ? produtos : [];
-  const produtosPorId = new Map(listaProdutos.map((p) => [p.id, p]));
+  const listaProdutos: Produto[] = Array.isArray(produtos) ? produtos : [];
+  const produtosPorId = new Map<number, Produto>(listaProdutos.map((p) => [p.id, p]));
 
   const termo = normalizarTexto(buscaPdv);
   const produtosFiltrados = listaProdutos.filter(
@@ -55,10 +74,10 @@ function PdvView({ produtos, onVendaConcluida, mostrarToast }) {
       normalizarTexto(p.categoria).includes(termo)
   );
 
-  const quantidadeNoCarrinho = (produtoId) =>
+  const quantidadeNoCarrinho = (produtoId: number): number =>
     carrinho.find((item) => item.produtoId === produtoId)?.quantidade ?? 0;
 
-  const adicionarProduto = (produto) => {
+  const adicionarProduto = (produto: Produto) => {
     limparMensagens();
     const saldo = Number(produto.quantidade) || 0;
     setCarrinho((atual) => {
@@ -73,7 +92,7 @@ function PdvView({ produtos, onVendaConcluida, mostrarToast }) {
     });
   };
 
-  const decrementarProduto = (produtoId) => {
+  const decrementarProduto = (produtoId: number) => {
     limparMensagens();
     setCarrinho((atual) =>
       atual.map((item) =>
@@ -84,14 +103,14 @@ function PdvView({ produtos, onVendaConcluida, mostrarToast }) {
     );
   };
 
-  const removerProduto = (produtoId) => {
+  const removerProduto = (produtoId: number) => {
     limparMensagens();
     setCarrinho((atual) => atual.filter((item) => item.produtoId !== produtoId));
   };
 
   // Itens do carrinho combinados com os dados atuais do produto
-  const itensCarrinho = carrinho
-    .map((item) => {
+  const itensCarrinho: ItemCarrinhoDetalhado[] = carrinho
+    .map((item): ItemCarrinhoDetalhado | null => {
       const produto = produtosPorId.get(item.produtoId);
       if (!produto) return null;
       const unitarioCentavos = precoEmCentavos(produto.preco);
@@ -103,7 +122,7 @@ function PdvView({ produtos, onVendaConcluida, mostrarToast }) {
         subtotalCentavos: unitarioCentavos * item.quantidade
       };
     })
-    .filter(Boolean);
+    .filter((item): item is ItemCarrinhoDetalhado => item !== null);
 
   const totalCentavos = itensCarrinho.reduce((soma, item) => soma + item.subtotalCentavos, 0);
   const totalUnidades = itensCarrinho.reduce((soma, item) => soma + item.quantidade, 0);
@@ -114,7 +133,7 @@ function PdvView({ produtos, onVendaConcluida, mostrarToast }) {
     setEnviandoVenda(true);
     setMensagemErro('');
 
-    const payload = {
+    const payload: VendaRequestDTO = {
       itens: itensCarrinho.map((item) => ({
         produtoId: item.produtoId,
         quantidade: item.quantidade
@@ -122,7 +141,7 @@ function PdvView({ produtos, onVendaConcluida, mostrarToast }) {
     };
 
     try {
-      const resposta = await api.post(API_VENDAS_URL, payload);
+      const resposta = await api.post<VendaResponseDTO>(API_VENDAS_URL, payload);
       const venda = resposta.data;
       const idVenda = venda?.id ? ` #${venda.id}` : '';
       setCarrinho([]);
@@ -130,7 +149,7 @@ function PdvView({ produtos, onVendaConcluida, mostrarToast }) {
       if (typeof onVendaConcluida === 'function') {
         await onVendaConcluida();
       }
-    } catch (erro) {
+    } catch (erro: unknown) {
       console.error('Erro ao finalizar venda:', erro);
       const textoErro = extrairMensagemErro(erro, 'Falha ao finalizar venda.');
       setMensagemErro(textoErro);
@@ -140,7 +159,7 @@ function PdvView({ produtos, onVendaConcluida, mostrarToast }) {
       if (typeof onVendaConcluida === 'function') {
         try {
           await onVendaConcluida();
-        } catch (eRecarga) {
+        } catch (eRecarga: unknown) {
           console.error('Erro ao recarregar produtos após falha na venda:', eRecarga);
         }
       }

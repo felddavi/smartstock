@@ -76,7 +76,7 @@
     - Renomeação feita com `git mv`; nenhum import com `.js` ou `.jsx` para arquivos já migrados; zero `any` (inclusive nas opções de `autoTable`).
     - `npm run typecheck`, `npm run lint` e `npm run build` passam.
 
-- [ ] **T4.3. Migrar `PdvView.jsx` para `PdvView.tsx`**
+- [x] **T4.3. Migrar `PdvView.jsx` para `PdvView.tsx`**
   - **Objetivo:** Renomear via `git mv`, tipar carrinho (`ItemCarrinho`), `Map<number, Produto>`, cálculo em centavos e `api.post<VendaResponseDTO>`, e ajustar imports em consumidores (inclusive `.jsx`).
   - **Arquivos:** `src/views/PdvView.tsx` (+ consumidores, se houver import com extensão).
   - **Dependência:** Depende de **T4.2**.
