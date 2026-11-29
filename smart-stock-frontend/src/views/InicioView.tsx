@@ -1,4 +1,6 @@
 import { AlertTriangle, ArrowRight, CircleCheck, Package, PackageMinus, Wallet } from 'lucide-react';
+import type { Movimentacao, Produto } from '../types/dominio';
+import type { PaginaAtiva } from '../types/ui';
 import { isProdutoCritico, obterStatusEstoque } from '../utils/estoqueStatus';
 
 const LIMITE_ATENCAO_RAPIDA = 10;
@@ -8,9 +10,23 @@ const formatadorBRL = new Intl.NumberFormat('pt-BR', {
   currency: 'BRL'
 });
 
-function InicioView({ produtos, movimentacoes, carregando, onAbrirMovimentacao, onNavegar }) {
-  const listaProdutos = Array.isArray(produtos) ? produtos : [];
-  const listaMovimentacoes = Array.isArray(movimentacoes) ? movimentacoes : [];
+interface InicioViewProps {
+  produtos: Produto[];
+  movimentacoes: Movimentacao[];
+  carregando: boolean;
+  onAbrirMovimentacao: (produto: Produto) => void;
+  onNavegar: (pagina: PaginaAtiva) => void;
+}
+
+function InicioView({
+  produtos,
+  movimentacoes,
+  carregando,
+  onAbrirMovimentacao,
+  onNavegar
+}: InicioViewProps) {
+  const listaProdutos: Produto[] = Array.isArray(produtos) ? produtos : [];
+  const listaMovimentacoes: Movimentacao[] = Array.isArray(movimentacoes) ? movimentacoes : [];
 
   const totalProdutos = listaProdutos.length;
 

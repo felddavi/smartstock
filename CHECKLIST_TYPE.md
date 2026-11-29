@@ -56,7 +56,7 @@
     - `api.post<Movimentacao>` usando payload `MovimentacaoRequestDTO` (campo `tipo`); zero `any`; `unknown` em todos os `catch`.
     - `npm run typecheck`, `npm run lint` e `npm run build` passam.
 
-- [ ] **T4.1. Migrar `InicioView.jsx` para `InicioView.tsx`**
+- [x] **T4.1. Migrar `InicioView.jsx` para `InicioView.tsx`**
   - **Objetivo:** Renomear via `git mv`, tipar props e cálculos de KPIs/críticos, e ajustar imports em consumidores (inclusive `.jsx`).
   - **Arquivos:** `src/views/InicioView.tsx` (+ consumidores, se houver import com extensão).
   - **Dependência:** Depende de **T3.2**.
