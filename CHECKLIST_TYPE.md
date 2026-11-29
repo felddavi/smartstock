@@ -120,7 +120,7 @@
     - `document.getElementById('root')` validado contra `null` (sem `!` cego, ou com verificação explícita).
     - `npm run typecheck`, `npm run lint` e `npm run build` passam.
 
-- [ ] **T6.1. Remover `allowJs`, ligar `noUnusedLocals`/`noUnusedParameters` e auditar escapes de tipo**
+- [x] **T6.1. Remover `allowJs`, ligar `noUnusedLocals`/`noUnusedParameters` e auditar escapes de tipo**
   - **Objetivo:** Encerrar o modo transitório no `tsconfig.json`, reforçar regras TypeScript no Oxlint e auditar todos os arquivos de `src/` contra escapes de tipagem.
   - **Arquivos:** `smart-stock-frontend/tsconfig.json`, `smart-stock-frontend/.oxlintrc.json` (e ajustes pontuais exigidos pelo compilador).
   - **Dependência:** Depende de **T5.1**.
