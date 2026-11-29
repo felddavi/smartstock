@@ -1,0 +1,153 @@
+- [x] **T0.1. Criar branch `feat/typescript`, instalar `typescript` e configurar `tsconfig.json`**
+  - **Objetivo:** Preparar o ambiente TypeScript com `strict: true` e `allowJs: true` transitório, incluindo tipos do Vite, sem alterar código da aplicação.
+  - **Arquivos:** `smart-stock-frontend/package.json`, `smart-stock-frontend/package-lock.json`, `smart-stock-frontend/tsconfig.json`, `smart-stock-frontend/src/vite-env.d.ts`, `smart-stock-frontend/.oxlintrc.json`.
+  - **Dependência:** Nenhuma (requer aprovação prévia do usuário para adicionar `typescript` em `devDependencies`).
+  - **Agente / Nível:** `frontend-react` — **mecânica simples**.
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - Branch `feat/typescript` criada a partir da `main`; `typescript` instalado em `devDependencies` e `package-lock.json` atualizado.
+    - `src/vite-env.d.ts` criado com `/// <reference types="vite/client" />`.
+    - `tsconfig.json` criado com `"target": "ES2022"`, `"lib": ["ES2022", "DOM", "DOM.Iterable"]`, `"module": "ESNext"`, `"moduleResolution": "bundler"`, `"jsx": "react-jsx"`, `"strict": true`, `"noEmit": true`, `"isolatedModules": true`, `"skipLibCheck": true`, `"allowJs": true`, `"checkJs": false` e `"include": ["src"]` (`noUnusedLocals`/`noUnusedParameters` ficam para a **T6.1**).
+    - Scripts `typecheck` (`tsc --noEmit`) e `build` (`tsc --noEmit && vite build`) configurados.
+    - `npm run typecheck`, `npm run lint` e `npm run build` passam com 0 erros.
+
+- [ ] **T1.1. Criar definições de tipos do domínio e da interface**
+  - **Objetivo:** Centralizar os contratos reais da API (conferidos contra as respostas HTTP reais do backend) e os tipos de UI em `src/types/`.
+  - **Arquivos:** `smart-stock-frontend/src/types/dominio.ts`, `smart-stock-frontend/src/types/ui.ts`.
+  - **Dependência:** Depende de **T0.1**.
+  - **Agente / Nível:** `frontend-react` — **mecânica simples**.
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - Cada tipo em `dominio.ts` conferido contra a resposta JSON real de `GET /api/produtos`, `GET /api/movimentacoes` e `GET /api/vendas` (nomes exatos dos campos — `tipoMovimentacao` no GET vs. `tipo` no POST — formato de `dataHora`, campos anuláveis como `motivo: string | null`, e estrutura do objeto `produto` aninhado em `Movimentacao`).
+    - `ui.ts` exporta `PaginaAtiva`, `TipoToast`, `Toast`, `MostrarToast`, `ChaveStatusEstoque` e `StatusEstoque`.
+    - Zero `any`; `npm run typecheck`, `npm run lint` e `npm run build` passam.
+
+- [ ] **T2.1. Migrar `src/api.js` e `src/utils/` para TypeScript**
+  - **Objetivo:** Renomear via `git mv`, tipar o cliente Axios e os utilitários, e ajustar eventuais imports com extensão em arquivos consumidores (inclusive `.jsx`).
+  - **Arquivos:** `src/api.ts`, `src/utils/mensagemErro.ts`, `src/utils/estoqueStatus.ts` (+ consumidores, se houver import com extensão).
+  - **Dependência:** Depende de **T1.1**.
+  - **Agente / Nível:** `frontend-react` — **mecânica simples**.
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - Renomeação feita com `git mv`; nenhum import com `.js` ou `.jsx` para arquivos já migrados.
+    - `extrairMensagemErro(erro: unknown, mensagemPadrao: string): string` usa `axios.isAxiosError(erro)` sem `any`.
+    - `obterStatusEstoque` retorna `StatusEstoque` e `isProdutoCritico` retorna `boolean`.
+    - `npm run typecheck`, `npm run lint` e `npm run build` passam.
+
+- [ ] **T3.1. Migrar `Topbar`, `Sidebar` e `ToastContainer` para `.tsx`**
+  - **Objetivo:** Renomear via `git mv`, tipar props/eventos de layout e feedback, e ajustar imports em arquivos consumidores (inclusive `.jsx`).
+  - **Arquivos:** `src/components/Topbar.tsx`, `src/components/Sidebar.tsx`, `src/components/ToastContainer.tsx` (+ consumidores, se houver import com extensão).
+  - **Dependência:** Depende de **T2.1**.
+  - **Agente / Nível:** `frontend-react` — **mecânica simples**.
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - Renomeação feita com `git mv`; nenhum import com `.js` ou `.jsx` para arquivos já migrados.
+    - Props tipadas com `PaginaAtiva` e `Toast`; zero `any`.
+    - `npm run typecheck`, `npm run lint` e `npm run build` passam.
+
+- [ ] **T3.2. Migrar `MovimentacaoModal` e `AjusteModal` para `.tsx`**
+  - **Objetivo:** Renomear via `git mv`, tipar props, refs, eventos e chamadas `api.post` dos modais, e ajustar imports em arquivos consumidores (inclusive `.jsx`).
+  - **Arquivos:** `src/components/MovimentacaoModal.tsx`, `src/components/AjusteModal.tsx` (+ consumidores, se houver import com extensão).
+  - **Dependência:** Depende de **T3.1**.
+  - **Agente / Nível:** `frontend-react` — **raciocínio mais pesado**.
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - Renomeação feita com `git mv`; nenhum import com `.js` ou `.jsx` para arquivos já migrados.
+    - `api.post<Movimentacao>` usando payload `MovimentacaoRequestDTO` (campo `tipo`); zero `any`; `unknown` em todos os `catch`.
+    - `npm run typecheck`, `npm run lint` e `npm run build` passam.
+
+- [ ] **T4.1. Migrar `InicioView.jsx` para `InicioView.tsx`**
+  - **Objetivo:** Renomear via `git mv`, tipar props e cálculos de KPIs/críticos, e ajustar imports em consumidores (inclusive `.jsx`).
+  - **Arquivos:** `src/views/InicioView.tsx` (+ consumidores, se houver import com extensão).
+  - **Dependência:** Depende de **T3.2**.
+  - **Agente / Nível:** `frontend-react` — **mecânica simples**.
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - Renomeação feita com `git mv`; nenhum import com `.js` ou `.jsx` para arquivos já migrados; zero `any`.
+    - `npm run typecheck`, `npm run lint` e `npm run build` passam.
+
+- [ ] **T4.2. Migrar `HistoricoView.jsx` para `HistoricoView.tsx`**
+  - **Objetivo:** Renomear via `git mv`, tipar filtros de `TipoMovimentacao`, formatação de data e `jsPDF`/`autoTable`, e ajustar imports em consumidores (inclusive `.jsx`).
+  - **Arquivos:** `src/views/HistoricoView.tsx` (+ consumidores, se houver import com extensão).
+  - **Dependência:** Depende de **T4.1**.
+  - **Agente / Nível:** `frontend-react` — **raciocínio mais pesado**.
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - Renomeação feita com `git mv`; nenhum import com `.js` ou `.jsx` para arquivos já migrados; zero `any` (inclusive nas opções de `autoTable`).
+    - `npm run typecheck`, `npm run lint` e `npm run build` passam.
+
+- [ ] **T4.3. Migrar `PdvView.jsx` para `PdvView.tsx`**
+  - **Objetivo:** Renomear via `git mv`, tipar carrinho (`ItemCarrinho`), `Map<number, Produto>`, cálculo em centavos e `api.post<VendaResponseDTO>`, e ajustar imports em consumidores (inclusive `.jsx`).
+  - **Arquivos:** `src/views/PdvView.tsx` (+ consumidores, se houver import com extensão).
+  - **Dependência:** Depende de **T4.2**.
+  - **Agente / Nível:** `frontend-react` — **raciocínio mais pesado**.
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - Renomeação feita com `git mv`; nenhum import com `.js` ou `.jsx` para arquivos já migrados.
+    - Type guard no `.filter` de `itensCarrinho` sem `any`; payload `VendaRequestDTO` e resposta `VendaResponseDTO`.
+    - `npm run typecheck`, `npm run lint` e `npm run build` passam.
+
+- [ ] **T4.4a. Migrar `ProdutosView.jsx` → `ProdutosView.tsx` (Parte 1: renomeação, tipos locais, filtros e tabela)**
+  - **Objetivo:** Apresentar plano curto (até 5 linhas) antes de editar, renomear via `git mv` e tipar props, tipos do formulário, filtros, tabela e exclusão (`api.delete`).
+  - **Arquivos:** `src/views/ProdutosView.tsx` (+ consumidores, se houver import com extensão).
+  - **Dependência:** Depende de **T4.3**.
+  - **Agente / Nível:** `frontend-react` — **raciocínio mais pesado** (**abrir conversa nova com modelo de raciocínio mais forte**).
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - Plano curto aprovado antes de editar; renomeação feita com `git mv`; nenhum import com `.js` ou `.jsx` para arquivos já migrados.
+    - Props, filtros, estados da listagem e `api.delete` tipados sem `any` e com `unknown` nos `catch`.
+    - `npm run typecheck`, `npm run lint` e `npm run build` passam.
+
+- [ ] **T4.4b. Finalizar tipagem de `ProdutosView.tsx` (Parte 2: Drawer, refs, timer, validação e `POST /api/produtos`)**
+  - **Objetivo:** Concluir a tipagem estrita do Drawer de cadastro, dos 3 `useRef` (incluindo timer), da validação do formulário e da submissão `POST /api/produtos`.
+  - **Arquivos:** `src/views/ProdutosView.tsx`.
+  - **Dependência:** Depende de **T4.4a**.
+  - **Agente / Nível:** `frontend-react` — **raciocínio mais pesado** (mesma conversa dedicada da **T4.4a**).
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - `timerFechamentoRef` tipado como `useRef<ReturnType<typeof setTimeout> | null>(null)` e refs DOM tipadas (`HTMLButtonElement`, `HTMLInputElement`).
+    - `errosForm` tipado como `Partial<Record<keyof FormularioProduto, string>>`; payload `ProdutoRequestDTO`; zero `any`.
+    - `npm run typecheck`, `npm run lint` e `npm run build` passam.
+
+- [ ] **T5.1. Migrar `App.jsx` e `main.jsx` para `.tsx` e atualizar `index.html`**
+  - **Objetivo:** Renomear via `git mv`, tipar o componente raiz e o bootstrap, remover o import explícito `./App.jsx` em `main.tsx` e apontar `index.html` para `/src/main.tsx`.
+  - **Arquivos:** `src/App.tsx`, `src/main.tsx`, `index.html`.
+  - **Dependência:** Depende de **T4.4b**.
+  - **Agente / Nível:** `frontend-react` — **mecânica simples**.
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - Renomeação feita com `git mv`; `main.tsx` importa `./App` (sem `.jsx`); `index.html` aponta para `/src/main.tsx`; nenhum import com `.js` ou `.jsx` para arquivos já migrados.
+    - `document.getElementById('root')` validado contra `null` (sem `!` cego, ou com verificação explícita).
+    - `npm run typecheck`, `npm run lint` e `npm run build` passam.
+
+- [ ] **T6.1. Remover `allowJs`, ligar `noUnusedLocals`/`noUnusedParameters` e auditar escapes de tipo**
+  - **Objetivo:** Encerrar o modo transitório no `tsconfig.json`, reforçar regras TypeScript no Oxlint e auditar todos os arquivos de `src/` contra escapes de tipagem.
+  - **Arquivos:** `smart-stock-frontend/tsconfig.json`, `smart-stock-frontend/.oxlintrc.json` (e ajustes pontuais exigidos pelo compilador).
+  - **Dependência:** Depende de **T5.1**.
+  - **Agente / Nível:** `revisor-auditor` + `frontend-react` — **raciocínio mais pesado**.
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - `allowJs` e `checkJs` removidos; `strict: true`, `noUnusedLocals: true` e `noUnusedParameters: true` ativos no `tsconfig.json`.
+    - Zero arquivos `.js`/`.jsx` em `src/` e zero imports com `.js`/`.jsx` em `src/`.
+    - Auditoria confirma zero `: any`, `as any`, `@ts-ignore`, `@ts-expect-error`, `as unknown as` e ausência de non-null assertions (`!`) excessivos ou injustificados em `src/`.
+    - `npm run typecheck`, `npm run lint` e `npm run build` passam com 0 erros.
+
+- [ ] **T7.1a. Validação Docker do zero e atualização do `README.md`**
+  - **Objetivo:** Subir a stack limpa no Docker (`docker compose down -v && docker compose up -d --build`) confirmando `npm ci` + `tsc --noEmit && vite build` no container e atualizar o `README.md` com TypeScript.
+  - **Arquivos:** `README.md`, `CHECKLIST_TS.md`.
+  - **Dependência:** Depende de **T6.1**.
+  - **Agente / Nível:** DevOps / `frontend-react` — **mecânica simples**.
+  - **Paralelismo:** Sequencial (1 commit).
+  - **Critérios de aceite:**
+    - `docker compose down -v && docker compose up -d --build` conclui com sucesso e os 3 containers ficam saudáveis/ativos (`docker compose ps`).
+    - `README.md` atualizado refletindo TypeScript na stack, estrutura (`src/types/`, `.ts`/`.tsx`) e comando `npm run typecheck`.
+
+- [ ] **T7.1b. Roteiro de validação manual no navegador (execução pelo usuário)**
+  - **Objetivo:** Consolidar o roteiro objetivo de testes manuais cobrindo as 4 telas, Drawer, modais, PDF e PDV para execução e aprovação pelo usuário antes do merge na `main`.
+  - **Arquivos:** `CHECKLIST_TS.md`.
+  - **Dependência:** Depende de **T7.1a**.
+  - **Agente / Nível:** `testes-qa` — **mecânica simples**.
+  - **Paralelismo:** Sequencial (fechamento antes do merge de `feat/typescript` → `main`).
+  - **Critérios de aceite:**
+    - Roteiro entregue cobrindo console limpo, navegação/sidebar, `PRODUTOS` (Drawer + filtros + Movimentar + Ajustar/Balanço + Excluir), `INÍCIO` (4 KPIs + tabela crítica), `HISTÓRICO` (filtros + Exportar PDF) e `CAIXA` (travas de saldo + venda atômica).
+    - Validação manual confirmada pelo usuário em `http://localhost`.
