@@ -1,55 +1,77 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import api from '../api';
+import type {
+  Movimentacao,
+  MovimentacaoRequestDTO,
+  Produto,
+  TipoMovimentacao
+} from '../types/dominio';
+import type { MostrarToast } from '../types/ui';
 import { extrairMensagemErro } from '../utils/mensagemErro';
 
 const API_MOVIMENTACOES_URL = '/api/movimentacoes';
 
-function MovimentacaoModal({ produto, onFechar, onConcluido, mostrarToast }) {
-  const [tipoMovimentacao, setTipoMovimentacao] = useState('ENTRADA_REPOSICAO');
+interface MovimentacaoModalProps {
+  produto: Produto;
+  onFechar: () => void;
+  onConcluido: () => void;
+  mostrarToast: MostrarToast;
+}
+
+function MovimentacaoModal({
+  produto,
+  onFechar,
+  onConcluido,
+  mostrarToast
+}: MovimentacaoModalProps) {
+  const [tipoMovimentacao, setTipoMovimentacao] =
+    useState<TipoMovimentacao>('ENTRADA_REPOSICAO');
   const [quantidadeMovimentacao, setQuantidadeMovimentacao] = useState('');
   const [motivoMovimentacao, setMotivoMovimentacao] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const primeiroCampoRef = useRef(null);
+  const primeiroCampoRef = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
     primeiroCampoRef.current?.focus();
   }, []);
 
   useEffect(() => {
-    const aoPressionarTecla = (evento) => {
+    const aoPressionarTecla = (evento: KeyboardEvent) => {
       if (evento.key === 'Escape' && !enviando) onFechar();
     };
     document.addEventListener('keydown', aoPressionarTecla);
     return () => document.removeEventListener('keydown', aoPressionarTecla);
   }, [enviando, onFechar]);
 
-  const aoClicarNoBackdrop = (evento) => {
+  const aoClicarNoBackdrop = (evento: MouseEvent<HTMLDivElement>) => {
     if (evento.target === evento.currentTarget && !enviando) onFechar();
   };
 
   // Confirmar e registrar movimentação de estoque
-  const handleConfirmarMovimentacao = async (e) => {
+  const handleConfirmarMovimentacao = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const qtd = parseInt(quantidadeMovimentacao);
-    if (isNaN(qtd) || qtd <= 0) {
+    const qtd = parseInt(quantidadeMovimentacao, 10);
+    if (Number.isNaN(qtd) || qtd <= 0) {
       mostrarToast('erro', 'Informe uma quantidade válida maior que zero.');
       return;
     }
 
+    const payload: MovimentacaoRequestDTO = {
+      produtoId: produto.id,
+      tipo: tipoMovimentacao,
+      quantidade: qtd,
+      motivo: motivoMovimentacao ? motivoMovimentacao.trim() : null
+    };
+
     setEnviando(true);
     try {
-      await api.post(API_MOVIMENTACOES_URL, {
-        produtoId: produto.id,
-        tipo: tipoMovimentacao,
-        quantidade: qtd,
-        motivo: motivoMovimentacao ? motivoMovimentacao.trim() : null
-      });
+      await api.post<Movimentacao>(API_MOVIMENTACOES_URL, payload);
 
       mostrarToast('sucesso', 'Movimentação registrada com sucesso!');
       onFechar();
       onConcluido();
-    } catch (erro) {
+    } catch (erro: unknown) {
       console.error('Erro ao registrar movimentação:', erro);
       mostrarToast('erro', extrairMensagemErro(erro, 'Falha ao registrar movimentação.'));
       setEnviando(false);
@@ -82,7 +104,7 @@ function MovimentacaoModal({ produto, onFechar, onConcluido, mostrarToast }) {
               ref={primeiroCampoRef}
               className="form-control"
               value={tipoMovimentacao}
-              onChange={(e) => setTipoMovimentacao(e.target.value)}
+              onChange={(e) => setTipoMovimentacao(e.target.value as TipoMovimentacao)}
               required
             >
               <optgroup label="Entradas (Soma ao Estoque)">

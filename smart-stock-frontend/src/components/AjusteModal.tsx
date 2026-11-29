@@ -1,52 +1,68 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import api from '../api';
+import type { Movimentacao, MovimentacaoRequestDTO, Produto } from '../types/dominio';
+import type { MostrarToast } from '../types/ui';
 import { extrairMensagemErro } from '../utils/mensagemErro';
 
 const API_MOVIMENTACOES_URL = '/api/movimentacoes';
 
-function AjusteModal({ produto, onFechar, onConcluido, mostrarToast }) {
+interface AjusteModalProps {
+  produto: Produto;
+  onFechar: () => void;
+  onConcluido: () => void;
+  mostrarToast: MostrarToast;
+}
+
+function AjusteModal({ produto, onFechar, onConcluido, mostrarToast }: AjusteModalProps) {
   const [contagemFisica, setContagemFisica] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const primeiroCampoRef = useRef(null);
+  const primeiroCampoRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     primeiroCampoRef.current?.focus();
   }, []);
 
   useEffect(() => {
-    const aoPressionarTecla = (evento) => {
+    const aoPressionarTecla = (evento: KeyboardEvent) => {
       if (evento.key === 'Escape' && !enviando) onFechar();
     };
     document.addEventListener('keydown', aoPressionarTecla);
     return () => document.removeEventListener('keydown', aoPressionarTecla);
   }, [enviando, onFechar]);
 
-  const aoClicarNoBackdrop = (evento) => {
+  const aoClicarNoBackdrop = (evento: MouseEvent<HTMLDivElement>) => {
     if (evento.target === evento.currentTarget && !enviando) onFechar();
   };
 
   // Contagem física válida: inteiro >= 0. Diferença = contagem - saldo atual
   const contagemFisicaNumero = contagemFisica === '' ? null : Number(contagemFisica);
-  const contagemValida = Number.isInteger(contagemFisicaNumero) && contagemFisicaNumero >= 0;
-  const diferencaAjuste = contagemValida ? contagemFisicaNumero - Number(produto.quantidade) : null;
+  const contagemValida =
+    contagemFisicaNumero !== null &&
+    Number.isInteger(contagemFisicaNumero) &&
+    contagemFisicaNumero >= 0;
+  const diferencaAjuste = contagemValida
+    ? contagemFisicaNumero - Number(produto.quantidade)
+    : null;
 
   // Confirmar ajuste: uma única movimentação com a diferença absoluta
-  const handleConfirmarAjuste = async (e) => {
+  const handleConfirmarAjuste = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!contagemValida || diferencaAjuste === 0) return;
+    if (!contagemValida || diferencaAjuste === null || diferencaAjuste === 0) return;
+
+    const payload: MovimentacaoRequestDTO = {
+      produtoId: produto.id,
+      tipo: diferencaAjuste < 0 ? 'SAIDA_AVARIA' : 'ENTRADA_REPOSICAO',
+      quantidade: Math.abs(diferencaAjuste),
+      motivo: 'Ajuste de inventário (balanço)'
+    };
 
     setEnviando(true);
     try {
-      await api.post(API_MOVIMENTACOES_URL, {
-        produtoId: produto.id,
-        tipo: diferencaAjuste < 0 ? 'SAIDA_AVARIA' : 'ENTRADA_REPOSICAO',
-        quantidade: Math.abs(diferencaAjuste),
-        motivo: 'Ajuste de inventário (balanço)'
-      });
+      await api.post<Movimentacao>(API_MOVIMENTACOES_URL, payload);
       mostrarToast('sucesso', 'Ajuste de inventário registrado com sucesso!');
       onFechar();
       onConcluido();
-    } catch (erro) {
+    } catch (erro: unknown) {
       console.error('Erro ao registrar ajuste de inventário:', erro);
       mostrarToast('erro', extrairMensagemErro(erro, 'Falha ao registrar o ajuste.'));
       setEnviando(false);
@@ -91,7 +107,7 @@ function AjusteModal({ produto, onFechar, onConcluido, mostrarToast }) {
           <div id="resumo-ajuste" className="ajuste-resumo" aria-live="polite">
             {contagemFisica === '' ? (
               <span>Informe a quantidade contada na prateleira.</span>
-            ) : !contagemValida ? (
+            ) : !contagemValida || diferencaAjuste === null ? (
               <span className="ajuste-resumo--erro">Informe um número inteiro igual ou maior que zero.</span>
             ) : diferencaAjuste === 0 ? (
               <span>Contagem igual ao saldo atual: não há ajuste a fazer.</span>

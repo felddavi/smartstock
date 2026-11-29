@@ -45,7 +45,7 @@
     - Props tipadas com `PaginaAtiva` e `Toast`; zero `any`.
     - `npm run typecheck`, `npm run lint` e `npm run build` passam.
 
-- [ ] **T3.2. Migrar `MovimentacaoModal` e `AjusteModal` para `.tsx`**
+- [x] **T3.2. Migrar `MovimentacaoModal` e `AjusteModal` para `.tsx`**
   - **Objetivo:** Renomear via `git mv`, tipar props, refs, eventos e chamadas `api.post` dos modais, e ajustar imports em arquivos consumidores (inclusive `.jsx`).
   - **Arquivos:** `src/components/MovimentacaoModal.tsx`, `src/components/AjusteModal.tsx` (+ consumidores, se houver import com extensão).
   - **Dependência:** Depende de **T3.1**.
