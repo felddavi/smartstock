@@ -11,7 +11,7 @@
     - Scripts `typecheck` (`tsc --noEmit`) e `build` (`tsc --noEmit && vite build`) configurados.
     - `npm run typecheck`, `npm run lint` e `npm run build` passam com 0 erros.
 
-- [ ] **T1.1. Criar definições de tipos do domínio e da interface**
+- [x] **T1.1. Criar definições de tipos do domínio e da interface**
   - **Objetivo:** Centralizar os contratos reais da API (conferidos contra as respostas HTTP reais do backend) e os tipos de UI em `src/types/`.
   - **Arquivos:** `smart-stock-frontend/src/types/dominio.ts`, `smart-stock-frontend/src/types/ui.ts`.
   - **Dependência:** Depende de **T0.1**.
