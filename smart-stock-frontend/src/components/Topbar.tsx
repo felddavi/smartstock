@@ -1,6 +1,11 @@
 import { CircleUser, Menu } from 'lucide-react';
 
-function Topbar({ menuAberto, onAlternarMenu }) {
+interface TopbarProps {
+  menuAberto: boolean;
+  onAlternarMenu: () => void;
+}
+
+function Topbar({ menuAberto, onAlternarMenu }: TopbarProps) {
   return (
     <header className="topbar">
       <span className="topbar-logo">SMARTSTOCK</span>

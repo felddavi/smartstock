@@ -1,15 +1,26 @@
 import { useEffect } from 'react';
-import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
+import { CircleAlert, CircleCheck, Info, X, type LucideIcon } from 'lucide-react';
+import type { TipoToast, Toast } from '../types/ui';
 
 const DURACAO_TOAST_MS = 4000;
 
-const ICONES_TOAST = {
+const ICONES_TOAST: Record<TipoToast, LucideIcon> = {
   sucesso: CircleCheck,
   erro: CircleAlert,
   info: Info
 };
 
-function ToastItem({ toast, onFechar }) {
+interface ToastItemProps {
+  toast: Toast;
+  onFechar: (id: number) => void;
+}
+
+interface ToastContainerProps {
+  toasts: Toast[];
+  onFechar: (id: number) => void;
+}
+
+function ToastItem({ toast, onFechar }: ToastItemProps) {
   const { id } = toast;
   const Icone = ICONES_TOAST[toast.tipo] ?? Info;
 
@@ -29,7 +40,7 @@ function ToastItem({ toast, onFechar }) {
   );
 }
 
-function ToastContainer({ toasts, onFechar }) {
+function ToastContainer({ toasts, onFechar }: ToastContainerProps) {
   return (
     <div className="toast-container" aria-live="polite">
       {toasts.map((toast) => (

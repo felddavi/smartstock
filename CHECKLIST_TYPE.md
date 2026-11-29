@@ -34,7 +34,7 @@
     - `obterStatusEstoque` retorna `StatusEstoque` e `isProdutoCritico` retorna `boolean`.
     - `npm run typecheck`, `npm run lint` e `npm run build` passam.
 
-- [ ] **T3.1. Migrar `Topbar`, `Sidebar` e `ToastContainer` para `.tsx`**
+- [x] **T3.1. Migrar `Topbar`, `Sidebar` e `ToastContainer` para `.tsx`**
   - **Objetivo:** Renomear via `git mv`, tipar props/eventos de layout e feedback, e ajustar imports em arquivos consumidores (inclusive `.jsx`).
   - **Arquivos:** `src/components/Topbar.tsx`, `src/components/Sidebar.tsx`, `src/components/ToastContainer.tsx` (+ consumidores, se houver import com extensão).
   - **Dependência:** Depende de **T2.1**.

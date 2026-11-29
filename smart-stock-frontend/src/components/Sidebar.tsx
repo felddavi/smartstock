@@ -1,13 +1,44 @@
-import { ChevronLeft, ChevronRight, History, House, Package, ShoppingCart } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  History,
+  House,
+  Package,
+  ShoppingCart,
+  type LucideIcon
+} from 'lucide-react';
+import type { PaginaAtiva } from '../types/ui';
 
-const ITENS_NAVEGACAO = [
+interface ItemNavegacao {
+  id: PaginaAtiva;
+  rotulo: string;
+  Icone: LucideIcon;
+}
+
+interface SidebarProps {
+  paginaAtiva: PaginaAtiva;
+  onNavegar: (pagina: PaginaAtiva) => void;
+  recolhida: boolean;
+  onAlternarRecolhida: () => void;
+  mobileAberta: boolean;
+  onFecharMobile: () => void;
+}
+
+const ITENS_NAVEGACAO: ItemNavegacao[] = [
   { id: 'inicio', rotulo: 'INÍCIO', Icone: House },
   { id: 'produtos', rotulo: 'PRODUTOS', Icone: Package },
   { id: 'historico', rotulo: 'HISTÓRICO', Icone: History },
   { id: 'caixa', rotulo: 'CAIXA', Icone: ShoppingCart }
 ];
 
-function Sidebar({ paginaAtiva, onNavegar, recolhida, onAlternarRecolhida, mobileAberta, onFecharMobile }) {
+function Sidebar({
+  paginaAtiva,
+  onNavegar,
+  recolhida,
+  onAlternarRecolhida,
+  mobileAberta,
+  onFecharMobile
+}: SidebarProps) {
   const classes = ['sidebar', recolhida ? 'sidebar--recolhida' : '', mobileAberta ? 'is-open' : '']
     .filter(Boolean)
     .join(' ');
