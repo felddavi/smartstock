@@ -142,7 +142,7 @@
     - `docker compose down -v && docker compose up -d --build` conclui com sucesso e os 3 containers ficam saudáveis/ativos (`docker compose ps`).
     - `README.md` atualizado refletindo TypeScript na stack, estrutura (`src/types/`, `.ts`/`.tsx`) e comando `npm run typecheck`.
 
-- [ ] **T7.1b. Roteiro de validação manual no navegador (execução pelo usuário)**
+- [x] **T7.1b. Roteiro de validação manual no navegador (execução pelo usuário)**
   - **Objetivo:** Consolidar o roteiro objetivo de testes manuais cobrindo as 4 telas, Drawer, modais, PDF e PDV para execução e aprovação pelo usuário antes do merge na `main`.
   - **Arquivos:** `CHECKLIST_TS.md`.
   - **Dependência:** Depende de **T7.1a**.
