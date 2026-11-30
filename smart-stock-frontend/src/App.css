@@ -24,20 +24,7 @@
   box-shadow: var(--shadow-sm);
 }
 
-.alert-icon {
-  font-size: 1.5rem;
-  flex-shrink: 0;
-}
-
-/* ===== Cards / Painéis (Formulário e Listagem) ===== */
-.panel-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 22px;
-  box-shadow: var(--shadow-sm);
-}
-
+/* ===== Cabeçalhos e Badges de Painel ===== */
 .panel-header {
   display: flex;
   align-items: center;
@@ -122,14 +109,6 @@
 .btn:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
-}
-
-.btn-success {
-  background-color: var(--success);
-  color: #ffffff;
-}
-.btn-success:hover:not(:disabled) {
-  background-color: var(--success-hover);
 }
 
 .btn-primary {
@@ -341,13 +320,6 @@
   line-height: 1.4;
 }
 
-.pdv-feedback--sucesso {
-  background: var(--success-bg);
-  color: var(--success-text);
-  border: 1px solid var(--success);
-  font-weight: 600;
-}
-
 .pdv-feedback--erro {
   background: var(--danger-bg);
   color: var(--danger-text);
@@ -410,15 +382,6 @@
   color: var(--danger-text);
 }
 
-.ajuste-erro {
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--danger-bg);
-  color: var(--danger-text);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
 /* =========================================================
    RESPONSIVIDADE (Tablets e Smartphones)
    ========================================================= */
@@ -466,11 +429,6 @@
   color: var(--color-text);
   display: flex;
   flex-direction: column;
-}
-
-.cloud-main {
-  flex: 1;
-  padding: var(--space-lg);
 }
 
 .cloud-surface {

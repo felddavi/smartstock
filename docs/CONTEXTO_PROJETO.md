@@ -17,7 +17,7 @@ O **Smart Stock** é um MVP full-stack de **Gestão de Estoque e Frente de Caixa
   - Banco de dados: **MySQL 8.4** em execução local/Docker (configurado via variáveis `DB_USERNAME`, `DB_PASSWORD` e `SPRING_DATASOURCE_URL`) e **H2 em memória** exclusivo para a suíte de testes (`src/test/resources/application.properties`).
 - **Frontend (`smart-stock-frontend/`):**
   - React 19, Vite 8, Axios e Oxlint.
-  - Comunicação com a API centralizada em `src/api.js` usando **caminho relativo** (`baseURL: ''`, rotas `/api/...`).
+  - Comunicação com a API centralizada em `src/api.ts` usando **caminho relativo** (`baseURL: ''`, rotas `/api/...`).
   - Em desenvolvimento (`npm run dev`), o proxy do `vite.config.js` redireciona `/api` para `http://localhost:8080`.
 - **Infraestrutura Docker (`docker-compose.yml`):**
   - Serviços: `mysql` (`mysql:8.4` com volume `mysql_data` e healthcheck TCP), `backend` (JRE 21 Alpine, usuário não-root) e `frontend` (Nginx Alpine servindo o build estático e fazendo proxy reverso de `/api/` para `http://backend:8080`).
