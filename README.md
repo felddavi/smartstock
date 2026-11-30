@@ -1,16 +1,17 @@
-# 📦 Smart Stock
+# 📦 SmartStock
 
 [![Demo – Oracle Cloud](https://img.shields.io/badge/Demo-Oracle_Cloud-F80000?style=for-the-badge&logo=oracle&logoColor=white)](http://150.230.229.114/)
 [![Java 21](https://img.shields.io/badge/Java_21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://www.oracle.com/java/)
 [![Spring Boot 4](https://img.shields.io/badge/Spring_Boot_4-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![React 19](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![MySQL 8.4](https://img.shields.io/badge/MySQL_8.4-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Testes Automatizados](https://img.shields.io/badge/Testes-JUnit_5_%26_Mockito-success?style=for-the-badge&logo=junit5)](./smart-stock-backend/src/test)
 
 > Gestão de estoque e frente de caixa (PDV) para o varejo, em uma única aplicação web.
 
-O Smart Stock reúne o cadastro de produtos, o controle de saldo e a venda no balcão em um só lugar.
+O SmartStock reúne o cadastro de produtos, o controle de saldo e a venda no balcão em um só lugar.
 Cada venda, reposição ou ajuste atualiza o estoque na hora e deixa um registro auditável,
 que pode ser consultado com filtros e exportado em PDF.
 
@@ -29,13 +30,13 @@ que pode ser consultado com filtros e exportado em PDF.
 
 > **Aviso:** ambiente público de demonstração servido por HTTP e sem autenticação. Não insira dados reais ou sensíveis — os registros são compartilhados e podem ser alterados ou apagados a qualquer momento.
 
-| **Início** | **Produtos** |
-| :---: | :---: |
-| <img src="docs/img/TelaInicio.png" alt="Tela Início" width="420" /> | <img src="docs/img/TelaProdutos.png" alt="Tela Produtos" width="420" /> |
+|                                          **Início**                                           |                                        **Produtos**                                         |
+| :-------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------: |
+|              <img src="docs/img/TelaInicio.png" alt="Tela Início" width="420" />              |           <img src="docs/img/TelaProdutos.png" alt="Tela Produtos" width="420" />           |
 | 4 KPIs em tempo real (produtos, valor em estoque, itens críticos e avarias) e atenção rápida. | Filtros combinados (nome, categoria e status), Drawer lateral de cadastro e ajuste/balanço. |
-| **Histórico** | **Caixa (PDV)** |
-| <img src="docs/img/TelaHistorico.png" alt="Tela Histórico" width="420" /> | <img src="docs/img/TelaCaixa.png" alt="Tela Caixa PDV" width="420" /> |
-| Auditoria de entradas e saídas por direção, tipo e produto, com exportação em PDF. | Busca instantânea, carrinho em centavos com trava de saldo físico e venda atômica. |
+|                                         **Histórico**                                         |                                       **Caixa (PDV)**                                       |
+|           <img src="docs/img/TelaHistorico.png" alt="Tela Histórico" width="420" />           |            <img src="docs/img/TelaCaixa.png" alt="Tela Caixa PDV" width="420" />            |
+|      Auditoria de entradas e saídas por direção, tipo e produto, com exportação em PDF.       |     Busca instantânea, carrinho em centavos com trava de saldo físico e venda atômica.      |
 
 ---
 
@@ -50,14 +51,14 @@ flowchart LR
     end
 ```
 
-| Camada | Tecnologias |
-| :--- | :--- |
-| **Frontend** | React 19, Vite, Axios, `lucide-react`, `jspdf` & `jspdf-autotable`, Oxlint |
-| **Backend** | Java 21, Spring Boot 4.1.1, Spring Data JPA / Hibernate, Jakarta Validation, SpringDoc OpenAPI 3, Maven Wrapper (`mvnw`) |
-| **Banco de Dados** | MySQL 8.4 (aplicação e deploy) · H2 em memória (exclusivo para testes automatizados) |
+| Camada                 | Tecnologias                                                                                                                   |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **Frontend**           | React 19, TypeScript, Vite, Axios, `lucide-react`, `jspdf` & `jspdf-autotable`, Oxlint                                        |
+| **Backend**            | Java 21, Spring Boot 4.1.1, Spring Data JPA / Hibernate, Jakarta Validation, SpringDoc OpenAPI 3, Maven Wrapper (`mvnw`)      |
+| **Banco de Dados**     | MySQL 8.4 (aplicação e deploy) · H2 em memória (exclusivo para testes automatizados)                                          |
 | **Containers & Proxy** | Docker Compose, builds multi-stage (`eclipse-temurin:21-jdk-noble` → `21-jre-alpine`; `node:22-alpine` → `nginx:1.27-alpine`) |
 
-O frontend centraliza as chamadas HTTP em `src/api.js` usando caminho relativo (`/api/...`), o que elimina URLs fixas no bundle e a necessidade de CORS: em produção/Docker o Nginx encaminha `/api/` para `http://backend:8080`, e no desenvolvimento local (`npm run dev`) o proxy do Vite desempenha o mesmo papel.
+O frontend centraliza as chamadas HTTP em `src/api.ts` usando caminho relativo (`/api/...`), o que elimina URLs fixas no bundle e a necessidade de CORS: em produção/Docker o Nginx encaminha `/api/` para `http://backend:8080`, e no desenvolvimento local (`npm run dev`) o proxy do Vite desempenha o mesmo papel.
 
 ---
 
@@ -134,30 +135,30 @@ git pull && docker compose up -d --build
 
 #### 📦 Produtos — `/api/produtos`
 
-| Método | Rota | Descrição |
-| :---: | :--- | :--- |
-| `GET` | `/api/produtos` | Lista todos os produtos |
-| `GET` | `/api/produtos/{id}` | Busca um produto pelo ID |
-| `POST` | `/api/produtos` | Cadastra um novo produto |
-| `PUT` | `/api/produtos/{id}` | Atualiza os dados de um produto |
-| `PATCH` | `/api/produtos/{id}/estoque` | Atualiza o saldo de estoque do produto |
-| `DELETE` | `/api/produtos/{id}` | Exclui um produto |
+|  Método  | Rota                         | Descrição                              |
+| :------: | :--------------------------- | :------------------------------------- |
+|  `GET`   | `/api/produtos`              | Lista todos os produtos                |
+|  `GET`   | `/api/produtos/{id}`         | Busca um produto pelo ID               |
+|  `POST`  | `/api/produtos`              | Cadastra um novo produto               |
+|  `PUT`   | `/api/produtos/{id}`         | Atualiza os dados de um produto        |
+| `PATCH`  | `/api/produtos/{id}/estoque` | Atualiza o saldo de estoque do produto |
+| `DELETE` | `/api/produtos/{id}`         | Exclui um produto                      |
 
 #### 🔄 Movimentações — `/api/movimentacoes`
 
-| Método | Rota | Descrição |
-| :---: | :--- | :--- |
-| `GET` | `/api/movimentacoes` | Lista o histórico de movimentações |
-| `POST` | `/api/movimentacoes` | Registra uma movimentação (reposição, devolução, venda ou avaria) |
-| `GET` | `/api/movimentacoes/produto/{produtoId}` | Lista o histórico de movimentações de um produto |
+| Método | Rota                                     | Descrição                                                         |
+| :----: | :--------------------------------------- | :---------------------------------------------------------------- |
+| `GET`  | `/api/movimentacoes`                     | Lista o histórico de movimentações                                |
+| `POST` | `/api/movimentacoes`                     | Registra uma movimentação (reposição, devolução, venda ou avaria) |
+| `GET`  | `/api/movimentacoes/produto/{produtoId}` | Lista o histórico de movimentações de um produto                  |
 
 #### 🛒 Vendas — `/api/vendas`
 
-| Método | Rota | Descrição |
-| :---: | :--- | :--- |
-| `POST` | `/api/vendas` | Realiza uma venda atômica (valida itens, baixa estoque e gera movimentações) |
-| `GET` | `/api/vendas` | Lista todas as vendas |
-| `GET` | `/api/vendas/{id}` | Busca uma venda pelo ID, com seus itens |
+| Método | Rota               | Descrição                                                                    |
+| :----: | :----------------- | :--------------------------------------------------------------------------- |
+| `POST` | `/api/vendas`      | Realiza uma venda atômica (valida itens, baixa estoque e gera movimentações) |
+| `GET`  | `/api/vendas`      | Lista todas as vendas                                                        |
+| `GET`  | `/api/vendas/{id}` | Busca uma venda pelo ID, com seus itens                                      |
 
 #### Documentação OpenAPI e Coleção Bruno
 
@@ -174,9 +175,9 @@ git pull && docker compose up -d --build
   ```bash
   cd smart-stock-backend && ./mvnw test   # No Windows: .\mvnw.cmd test
   ```
-- **Frontend:** ainda não possui suíte de testes automatizados; a validação é feita com análise estática (`oxlint`) e build de produção (`vite build`).
+- **Frontend:** ainda não possui suíte de testes automatizados; a validação é feita por checagem de tipos (`tsc --noEmit`), análise estática (`oxlint`) e build de produção (`tsc --noEmit && vite build`).
   ```bash
-  cd smart-stock-frontend && npm run lint && npm run build
+  cd smart-stock-frontend && npm run typecheck && npm run lint && npm run build
   ```
 
 ---
@@ -250,7 +251,9 @@ smartstock/
 ├── api-requests/          # Coleção de requisições REST para o Bruno
 ├── docs/                  # Contexto arquitetural e capturas de tela (docs/img)
 ├── smart-stock-backend/   # API REST Java 21 + Spring Boot 4 (Dockerfile incluso)
-└── smart-stock-frontend/  # SPA React 19 + Vite + Nginx (Dockerfile e nginx.conf inclusos)
+└── smart-stock-frontend/  # SPA React 19 + TypeScript + Vite + Nginx (Dockerfile e nginx.conf inclusos)
+    ├── tsconfig.json      # Configuração estrita do TypeScript
+    └── src/               # api.ts, App.tsx, main.tsx, types/, components/, utils/ e views/ (.ts/.tsx)
 ```
 
 O projeto foi desenvolvido com apoio de agentes de IA, cujas diretrizes e skills ficam versionadas em `.agents/`.

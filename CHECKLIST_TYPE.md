@@ -132,7 +132,7 @@
     - Auditoria confirma zero `: any`, `as any`, `@ts-ignore`, `@ts-expect-error`, `as unknown as` e ausência de non-null assertions (`!`) excessivos ou injustificados em `src/`.
     - `npm run typecheck`, `npm run lint` e `npm run build` passam com 0 erros.
 
-- [ ] **T7.1a. Validação Docker do zero e atualização do `README.md`**
+- [x] **T7.1a. Validação Docker do zero e atualização do `README.md`**
   - **Objetivo:** Subir a stack limpa no Docker (`docker compose down -v && docker compose up -d --build`) confirmando `npm ci` + `tsc --noEmit && vite build` no container e atualizar o `README.md` com TypeScript.
   - **Arquivos:** `README.md`, `CHECKLIST_TS.md`.
   - **Dependência:** Depende de **T6.1**.
