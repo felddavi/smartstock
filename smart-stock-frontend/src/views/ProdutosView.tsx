@@ -33,6 +33,12 @@ interface FormularioProduto {
 }
 
 type StatusFiltro = '' | ChaveStatusEstoque;
+type OrdenacaoProduto =
+  | 'recentes'
+  | 'antigos'
+  | 'maior_preco'
+  | 'maior_estoque'
+  | 'alfabetica';
 
 interface ProdutosViewProps {
   produtos: Produto[];
@@ -59,6 +65,23 @@ function normalizarTexto(valor: string | null | undefined): string {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
+function formatarMoedaInput(valorBruto: string): string {
+  const digitos = valorBruto.replace(/\D/g, '');
+  if (!digitos) return '';
+  const centavos = Number(digitos);
+  return (centavos / 100).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function converterMoedaParaNumero(valorFormatado: string): number {
+  const limpo = valorFormatado.trim();
+  if (!limpo) return Number.NaN;
+  const normalizado = limpo.replace(/\./g, '').replace(',', '.');
+  return Number(normalizado);
+}
+
 type ErrosFormularioProduto = Partial<Record<keyof FormularioProduto, string>>;
 
 function validarFormularioProduto(valores: FormularioProduto): ErrosFormularioProduto {
@@ -72,10 +95,10 @@ function validarFormularioProduto(valores: FormularioProduto): ErrosFormularioPr
     erros.categoria = 'A categoria é obrigatória';
   }
 
-  if (valores.preco === '' || valores.preco == null) {
+  if (valores.preco.trim() === '') {
     erros.preco = 'O preço é obrigatório';
   } else {
-    const precoNumero = Number(valores.preco);
+    const precoNumero = converterMoedaParaNumero(valores.preco);
     if (!Number.isFinite(precoNumero) || precoNumero <= 0) {
       erros.preco = 'O preço deve ser maior que zero';
     }
@@ -113,6 +136,7 @@ function ProdutosView({
   const [busca, setBusca] = useState('');
   const [categoriaFiltro, setCategoriaFiltro] = useState('');
   const [statusFiltro, setStatusFiltro] = useState<StatusFiltro>('');
+  const [ordenacao, setOrdenacao] = useState<OrdenacaoProduto>('recentes');
 
   // Estados do Drawer lateral de Novo Produto
   const [drawerMontado, setDrawerMontado] = useState(false);
@@ -154,6 +178,23 @@ function ProdutosView({
       return correspondeNome && correspondeCategoria && correspondeStatus;
     });
   }, [listaProdutos, busca, categoriaFiltro, statusFiltro]);
+
+  const produtosOrdenados = useMemo<Produto[]>(() => {
+    const copia = [...produtosFiltrados];
+    switch (ordenacao) {
+      case 'antigos':
+        return copia.sort((a, b) => a.id - b.id);
+      case 'maior_preco':
+        return copia.sort((a, b) => Number(b.preco ?? 0) - Number(a.preco ?? 0));
+      case 'maior_estoque':
+        return copia.sort((a, b) => Number(b.quantidade ?? 0) - Number(a.quantidade ?? 0));
+      case 'alfabetica':
+        return copia.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+      case 'recentes':
+      default:
+        return copia.sort((a, b) => b.id - a.id);
+    }
+  }, [produtosFiltrados, ordenacao]);
 
   const temFiltroAtivo = Boolean(busca.trim() || categoriaFiltro || statusFiltro);
 
@@ -260,7 +301,8 @@ function ProdutosView({
   const aoAlterarCampo =
     (campo: keyof FormularioProduto) => (evento: ChangeEvent<HTMLInputElement>) => {
       const { value } = evento.target;
-      setFormulario((anterior) => ({ ...anterior, [campo]: value }));
+      const valorFinal = campo === 'preco' ? formatarMoedaInput(value) : value;
+      setFormulario((anterior) => ({ ...anterior, [campo]: valorFinal }));
       if (errosForm[campo]) {
         setErrosForm((anterior) => ({ ...anterior, [campo]: '' }));
       }
@@ -287,7 +329,7 @@ function ProdutosView({
     const payload: ProdutoRequestDTO = {
       nome: formulario.nome.trim(),
       categoria: formulario.categoria.trim(),
-      preco: Number(Number(formulario.preco).toFixed(2)),
+      preco: Number(converterMoedaParaNumero(formulario.preco).toFixed(2)),
       quantidade: Number(formulario.quantidade),
       estoqueMinimo: Number(formulario.estoqueMinimo)
     };
@@ -437,6 +479,24 @@ function ProdutosView({
               <option value="esgotado">Esgotado</option>
             </select>
           </div>
+
+          <div className="produtos-filtro-select-grupo">
+            <label htmlFor="filtro-ordenacao" className="produtos-filtro-label">
+              Ordenar por
+            </label>
+            <select
+              id="filtro-ordenacao"
+              className="form-control"
+              value={ordenacao}
+              onChange={(e) => setOrdenacao(e.target.value as OrdenacaoProduto)}
+            >
+              <option value="recentes">Mais recentes</option>
+              <option value="antigos">Mais antigos</option>
+              <option value="maior_preco">Mais caro</option>
+              <option value="maior_estoque">Maior estoque</option>
+              <option value="alfabetica">Ordem alfabética (A–Z)</option>
+            </select>
+          </div>
         </div>
 
         <div className="produtos-filtros-meta">
@@ -496,7 +556,7 @@ function ProdutosView({
                 </tr>
               </thead>
               <tbody>
-                {produtosFiltrados.map((produto) => {
+                {produtosOrdenados.map((produto) => {
                   const status = obterStatusEstoque(produto);
                   return (
                     <tr key={`produto-${produto.id}`}>
@@ -630,13 +690,12 @@ function ProdutosView({
                 </div>
 
                 <div className="input-group">
-                  <label htmlFor="drawer-produto-preco">Preço (R$)</label>
+                  <label htmlFor="novo-preco">Preço (R$)</label>
                   <input
-                    id="drawer-produto-preco"
+                    id="novo-preco"
                     className={`form-control ${errosForm.preco ? 'produtos-input-erro' : ''}`}
-                    type="number"
-                    step="0.01"
-                    min="0.01"
+                    type="text"
+                    inputMode="decimal"
                     placeholder="0,00"
                     value={formulario.preco}
                     onChange={aoAlterarCampo('preco')}

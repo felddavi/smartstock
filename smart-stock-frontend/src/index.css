@@ -75,6 +75,53 @@
   --sidebar-width-collapsed: 64px;
 }
 
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Superficies e Fundo */
+  --bg-app: #121417;
+  --bg-surface: #1b1f23;
+  --bg-subtle: #24292f;
+  --color-topbar: #14171a;
+  --color-bg: #121417;
+  --color-surface: #1b1f23;
+  --color-border: #2f363d;
+  --border-color: #2f363d;
+
+  /* Textos */
+  --text-primary: #f0f3f6;
+  --text-secondary: #c2c9d1;
+  --text-muted: #9aa4b0;
+  --color-text: #f0f3f6;
+  --color-text-muted: #9aa4b0;
+
+  /* Destaque */
+  --color-accent: #f06a14;
+  --color-accent-hover: #d85806;
+  --color-accent-light: rgba(240, 106, 20, 0.16);
+  --color-accent-ring: rgba(240, 106, 20, 0.35);
+
+  /* Badges Semanticas e Feedback */
+  --color-status-normal-bg: rgba(34, 197, 94, 0.16);
+  --color-status-normal-text: #6ee7a0;
+  --color-status-low-bg: rgba(245, 158, 11, 0.16);
+  --color-status-low-text: #fbbf24;
+  --color-status-empty-bg: rgba(239, 68, 68, 0.18);
+  --color-status-empty-text: #fca5a5;
+
+  --success-bg: rgba(34, 197, 94, 0.16);
+  --success-text: #6ee7a0;
+  --warning-bg: rgba(245, 158, 11, 0.16);
+  --warning-border: rgba(245, 158, 11, 0.38);
+  --warning-text: #fbbf24;
+  --danger: #f87171;
+  --danger-bg: rgba(239, 68, 68, 0.18);
+  --danger-text: #fca5a5;
+
+  --shadow-cloud-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-cloud-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
 *,
 *::before,
 *::after {

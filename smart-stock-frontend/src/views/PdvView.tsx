@@ -11,16 +11,11 @@ import {
 } from 'lucide-react';
 import api from '../api';
 import type { Produto, VendaRequestDTO, VendaResponseDTO } from '../types/dominio';
-import type { MostrarToast } from '../types/ui';
+import type { ItemCarrinho, MostrarToast } from '../types/ui';
 import { extrairMensagemErro } from '../utils/mensagemErro';
 
 const CENTAVOS_POR_REAL = 100;
 const API_VENDAS_URL = '/api/vendas';
-
-interface ItemCarrinho {
-  produtoId: number;
-  quantidade: number;
-}
 
 interface ItemCarrinhoDetalhado extends ItemCarrinho {
   produto: Produto;
@@ -31,6 +26,11 @@ interface ItemCarrinhoDetalhado extends ItemCarrinho {
 
 interface PdvViewProps {
   produtos: Produto[];
+  carrinho: ItemCarrinho[];
+  onAdicionarProduto: (produto: Produto) => void;
+  onDecrementarProduto: (produtoId: number) => void;
+  onRemoverProduto: (produtoId: number) => void;
+  onLimparCarrinho: () => void;
   onVendaConcluida?: () => Promise<void> | void;
   mostrarToast?: MostrarToast;
 }
@@ -52,10 +52,17 @@ const normalizarTexto = (valor: string | null | undefined): string =>
 /**
  * Balcão de Venda Rápida (PDV).
  */
-function PdvView({ produtos, onVendaConcluida, mostrarToast }: PdvViewProps) {
+function PdvView({
+  produtos,
+  carrinho,
+  onAdicionarProduto,
+  onDecrementarProduto,
+  onRemoverProduto,
+  onLimparCarrinho,
+  onVendaConcluida,
+  mostrarToast
+}: PdvViewProps) {
   const [buscaPdv, setBuscaPdv] = useState('');
-  // Carrinho guarda só id e quantidade; nome, preço e saldo vêm sempre da lista atual de produtos
-  const [carrinho, setCarrinho] = useState<ItemCarrinho[]>([]);
   const [enviandoVenda, setEnviandoVenda] = useState(false);
   const [mensagemErro, setMensagemErro] = useState('');
 
@@ -79,33 +86,17 @@ function PdvView({ produtos, onVendaConcluida, mostrarToast }: PdvViewProps) {
 
   const adicionarProduto = (produto: Produto) => {
     limparMensagens();
-    const saldo = Number(produto.quantidade) || 0;
-    setCarrinho((atual) => {
-      const existente = atual.find((item) => item.produtoId === produto.id);
-      if (!existente) {
-        return saldo > 0 ? [...atual, { produtoId: produto.id, quantidade: 1 }] : atual;
-      }
-      if (existente.quantidade >= saldo) return atual;
-      return atual.map((item) =>
-        item.produtoId === produto.id ? { ...item, quantidade: item.quantidade + 1 } : item
-      );
-    });
+    onAdicionarProduto(produto);
   };
 
   const decrementarProduto = (produtoId: number) => {
     limparMensagens();
-    setCarrinho((atual) =>
-      atual.map((item) =>
-        item.produtoId === produtoId && item.quantidade > 1
-          ? { ...item, quantidade: item.quantidade - 1 }
-          : item
-      )
-    );
+    onDecrementarProduto(produtoId);
   };
 
   const removerProduto = (produtoId: number) => {
     limparMensagens();
-    setCarrinho((atual) => atual.filter((item) => item.produtoId !== produtoId));
+    onRemoverProduto(produtoId);
   };
 
   // Itens do carrinho combinados com os dados atuais do produto
@@ -144,7 +135,7 @@ function PdvView({ produtos, onVendaConcluida, mostrarToast }: PdvViewProps) {
       const resposta = await api.post<VendaResponseDTO>(API_VENDAS_URL, payload);
       const venda = resposta.data;
       const idVenda = venda?.id ? ` #${venda.id}` : '';
-      setCarrinho([]);
+      onLimparCarrinho();
       mostrarToast?.('sucesso', `Venda${idVenda} finalizada com sucesso!`);
       if (typeof onVendaConcluida === 'function') {
         await onVendaConcluida();
@@ -264,7 +255,7 @@ function PdvView({ produtos, onVendaConcluida, mostrarToast }: PdvViewProps) {
         </div>
 
         {/* Coluna direita: Carrinho / Comanda */}
-        <div className="cloud-surface pdv-coluna">
+        <div className="cloud-surface pdv-coluna pdv-coluna--carrinho">
           <div className="panel-header">
             <h3 className="panel-title">
               <ShoppingCart size={18} aria-hidden="true" />

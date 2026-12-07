@@ -17,3 +17,8 @@ export interface StatusEstoque {
   rotulo: string;
   classeBadge: string;
 }
+
+export interface ItemCarrinho {
+  produtoId: number;
+  quantidade: number;
+}

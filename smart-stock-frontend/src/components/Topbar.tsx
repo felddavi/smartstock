@@ -1,20 +1,39 @@
-import { CircleUser, Menu } from 'lucide-react';
+import { CircleUser, Menu, Moon, Sun } from 'lucide-react';
 
 interface TopbarProps {
   menuAberto: boolean;
   onAlternarMenu: () => void;
+  onIrInicio: () => void;
+  tema: 'light' | 'dark';
+  onAlternarTema: () => void;
 }
 
-function Topbar({ menuAberto, onAlternarMenu }: TopbarProps) {
+function Topbar({ menuAberto, onAlternarMenu, onIrInicio, tema, onAlternarTema }: TopbarProps) {
   return (
     <header className="topbar">
-      <span className="topbar-logo">SMARTSTOCK</span>
+      <button
+        type="button"
+        className="topbar-logo"
+        onClick={onIrInicio}
+        aria-label="Ir para a página inicial"
+      >
+        SMARTSTOCK
+      </button>
 
       <div className="topbar-actions">
         <div className="topbar-user">
           <CircleUser size={22} aria-hidden="true" />
           <span>Operador</span>
         </div>
+        <button
+          type="button"
+          className="topbar-theme-btn"
+          onClick={onAlternarTema}
+          aria-label={tema === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+          title={tema === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+        >
+          {tema === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+        </button>
         <button
           type="button"
           className="topbar-menu-btn"

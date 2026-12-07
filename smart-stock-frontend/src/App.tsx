@@ -11,12 +11,22 @@ import InicioView from './views/InicioView';
 import ProdutosView from './views/ProdutosView';
 import HistoricoView from './views/HistoricoView';
 import type { Movimentacao, Produto } from './types/dominio';
-import type { MostrarToast, PaginaAtiva, Toast } from './types/ui';
+import type { MostrarToast, PaginaAtiva, Toast, ItemCarrinho } from './types/ui';
 import { extrairMensagemErro } from './utils/mensagemErro';
 
 const API_PRODUTOS_URL = '/api/produtos';
 const API_MOVIMENTACOES_URL = '/api/movimentacoes';
 const MAX_TOASTS_VISIVEIS = 3;
+const STORAGE_TEMA_KEY = 'smartstock-theme';
+
+type Tema = 'light' | 'dark';
+
+function obterTemaInicial(): Tema {
+  if (typeof window === 'undefined') return 'light';
+  const salvo = window.localStorage.getItem(STORAGE_TEMA_KEY);
+  if (salvo === 'light' || salvo === 'dark') return salvo;
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
 
 function App() {
   // Estado global de dados
@@ -26,13 +36,17 @@ function App() {
   const [erro, setErro] = useState('');
 
   // Navegação por estado: 'inicio' | 'produtos' | 'historico' | 'caixa'
-  const [paginaAtiva, setPaginaAtiva] = useState<PaginaAtiva>('produtos');
+  const [paginaAtiva, setPaginaAtiva] = useState<PaginaAtiva>('inicio');
   const [sidebarRecolhida, setSidebarRecolhida] = useState(false);
   const [sidebarMobileAberta, setSidebarMobileAberta] = useState(false);
+  const [tema, setTema] = useState<Tema>(obterTemaInicial);
 
   // Modais de estoque (produto selecionado ou null)
   const [produtoMovimentacao, setProdutoMovimentacao] = useState<Produto | null>(null);
   const [produtoAjuste, setProdutoAjuste] = useState<Produto | null>(null);
+
+  // Carrinho persistente do PDV
+  const [carrinho, setCarrinho] = useState<ItemCarrinho[]>([]);
 
   // Toasts
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -73,6 +87,15 @@ function App() {
     recarregar();
   }, [recarregar]);
 
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', tema);
+    window.localStorage.setItem(STORAGE_TEMA_KEY, tema);
+  }, [tema]);
+
+  const alternarTema = useCallback(() => {
+    setTema((atual) => (atual === 'dark' ? 'light' : 'dark'));
+  }, []);
+
   const navegarPara = (pagina: PaginaAtiva) => {
     setPaginaAtiva(pagina);
     setSidebarMobileAberta(false);
@@ -81,11 +104,44 @@ function App() {
   const fecharModalMovimentacao = useCallback(() => setProdutoMovimentacao(null), []);
   const fecharModalAjuste = useCallback(() => setProdutoAjuste(null), []);
 
+  const adicionarProdutoAoCarrinho = useCallback((produto: Produto) => {
+    const saldo = Number(produto.quantidade) || 0;
+    setCarrinho((atual) => {
+      const existente = atual.find((item) => item.produtoId === produto.id);
+      if (!existente) {
+        return saldo > 0 ? [...atual, { produtoId: produto.id, quantidade: 1 }] : atual;
+      }
+      if (existente.quantidade >= saldo) return atual;
+      return atual.map((item) =>
+        item.produtoId === produto.id ? { ...item, quantidade: item.quantidade + 1 } : item
+      );
+    });
+  }, []);
+
+  const decrementarProdutoDoCarrinho = useCallback((produtoId: number) => {
+    setCarrinho((atual) =>
+      atual.map((item) =>
+        item.produtoId === produtoId && item.quantidade > 1
+          ? { ...item, quantidade: item.quantidade - 1 }
+          : item
+      )
+    );
+  }, []);
+
+  const removerProdutoDoCarrinho = useCallback((produtoId: number) => {
+    setCarrinho((atual) => atual.filter((item) => item.produtoId !== produtoId));
+  }, []);
+
+  const limparCarrinho = useCallback(() => setCarrinho([]), []);
+
   return (
     <div className="cloud-shell">
       <Topbar
         menuAberto={sidebarMobileAberta}
         onAlternarMenu={() => setSidebarMobileAberta((aberta) => !aberta)}
+        onIrInicio={() => navegarPara('inicio')}
+        tema={tema}
+        onAlternarTema={alternarTema}
       />
 
       <div className="cloud-body">
@@ -142,6 +198,11 @@ function App() {
           {paginaAtiva === 'caixa' && (
             <PdvView
               produtos={produtos}
+              carrinho={carrinho}
+              onAdicionarProduto={adicionarProdutoAoCarrinho}
+              onDecrementarProduto={decrementarProdutoDoCarrinho}
+              onRemoverProduto={removerProdutoDoCarrinho}
+              onLimparCarrinho={limparCarrinho}
               onVendaConcluida={recarregar}
               mostrarToast={mostrarToast}
             />
