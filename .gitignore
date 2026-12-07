@@ -26,10 +26,11 @@ yarn-error.log*
 Thumbs.db
 desktop.ini
 
-# Variáveis de ambiente locais
+# Variáveis de ambiente e contexto local
 .env
 .env.local
 *.env.local
+AGENTS.local.md
 
 # Logs de crash da JVM
 hs_err_pid*

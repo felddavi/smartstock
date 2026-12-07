@@ -16,7 +16,7 @@ O **Smart Stock** é um MVP full-stack de **Gestão de Estoque e Frente de Caixa
   - Pacote base: `com.smartstock.backend` (`controller`, `service`, `repository`, `model`, `model.enums`, `dto`).
   - Banco de dados: **MySQL 8.4** em execução local/Docker (configurado via variáveis `DB_USERNAME`, `DB_PASSWORD` e `SPRING_DATASOURCE_URL`) e **H2 em memória** exclusivo para a suíte de testes (`src/test/resources/application.properties`).
 - **Frontend (`smart-stock-frontend/`):**
-  - React 19, Vite 8, Axios e Oxlint.
+  - React 19, TypeScript (`strict`), Vite 8, Axios e Oxlint.
   - Comunicação com a API centralizada em `src/api.ts` usando **caminho relativo** (`baseURL: ''`, rotas `/api/...`).
   - Em desenvolvimento (`npm run dev`), o proxy do `vite.config.js` redireciona `/api` para `http://localhost:8080`.
 - **Infraestrutura Docker (`docker-compose.yml`):**
@@ -64,6 +64,7 @@ O **Smart Stock** é um MVP full-stack de **Gestão de Estoque e Frente de Caixa
   - Rodar os 55 testes automatizados (H2): `.\mvnw.cmd test`
   - Subir localmente: `.\mvnw.cmd spring-boot:run`
 - **Frontend** (em `smart-stock-frontend/`):
+  - Typecheck: `npm run typecheck`
   - Lint: `npm run lint`
   - Build de produção: `npm run build`
   - Servidor dev: `npm run dev`

@@ -1,22 +1,20 @@
 ---
 name: testes-qa
-description: Testes e validação de mudanças no Smart Stock com Spring Boot 4, JUnit, Mockito, MockMvc e React/Vite. Usar ao validar lógica, endpoints, interface ou bugs.
+description: Testes e validação de mudanças no Smart Stock com Spring Boot 4, JUnit 5, Mockito, MockMvc, H2 e React/TypeScript/Vite. Usar ao validar lógica, endpoints, interface ou bugs.
 ---
 
 # Testes & QA Smart Stock
 
-## Backend
-- Para regras de Service, use JUnit 5 e Mockito sem subir contexto Spring; teste o comportamento e efeitos no repositório.
-- Em `MovimentacaoService`, cubra: entrada soma saldo e registra histórico; saída válida subtrai e registra; saída acima do saldo falha sem persistir; quantidade inválida e produto inexistente falham.
-- Boot 4: `@WebMvcTest` vem de `org.springframework.boot.webmvc.test.autoconfigure`; `@MockBean` e `@SpyBean` foram removidos, use `@MockitoBean`.
-- Para Controller, use `@WebMvcTest` e valide status, corpo e payload inválido.
-- Execute no Windows, em `smart-stock-backend`: `mvnw.cmd test`.
+## Backend (`smart-stock-backend`)
+- Services: JUnit 5 + Mockito sem contexto Spring; validar saldo, exceções e interações no repositório.
+- Controllers: `@WebMvcTest` (`org.springframework.boot.webmvc.test.autoconfigure`) com `@MockitoBean` (`@MockBean`/`@SpyBean` foram removidos no Boot 4); validar status, corpo e payloads inválidos.
+- Integração/Transações: `@SpringBootTest` com H2 em memória (`src/test/resources/application.properties`) validando commit e rollback atômico.
+- Comando: `.\mvnw.cmd test` em `smart-stock-backend`.
 
-## Frontend
-- Use apenas verificações disponíveis em `smart-stock-frontend`: `npm run lint` e `npm run build`.
-- Confira manualmente os fluxos visíveis afetados: estados de estoque, movimentação, ajuste de inventário e navegação entre `'estoque'` e `'pdv'`.
-- Não afirme teste de interface/API se apenas lint ou build foram executados.
+## Frontend (`smart-stock-frontend`)
+- Sem suíte de testes automatizados no front atualmente.
+- Valide sempre com `npm run typecheck`, `npm run lint` e `npm run build` + roteiro manual (4 telas, Drawer, modais, PDF e PDV).
+- Nunca afirme que a interface ou API foi testada se apenas `typecheck`/`lint`/`build` rodaram.
 
 ## Limites
-- Testes automatizados React ou Testcontainers: proponha e aguarde confirmação se exigirem dependência ou configuração ausente.
-- Não altere nem enfraqueça testes para mascarar falhas; priorize regras de negócio e caminhos de erro.
+- Não altere nem enfraqueça testes para mascarar falhas; nova dependência de teste exige confirmação.
