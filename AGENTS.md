@@ -2,8 +2,8 @@
 
 ## Stack Atual
 
-- Backend: Java 21, Spring Boot 4.1.1, Maven, API REST/OpenAPI 3, MySQL 8.4 (H2 em testes).
-- Frontend: React 19, TypeScript (`strict`), Vite 8, Axios (`/api` relativo), Oxlint.
+- Backend: Java 21, Spring Boot 4.1.1, Maven, API REST/OpenAPI 3, Flyway, MySQL 8.4 (H2 em testes).
+- Frontend: React 19, TypeScript (`strict`), Vite 8, Tailwind CSS v4, Axios (`/api` relativo), Oxlint.
 - Infra: Docker Compose (`mysql`, `backend`, `frontend` com Nginx proxy reverso).
 
 ## Fluxo e Restrições Permanentes
@@ -29,12 +29,6 @@
 
 ## Skills (carregue sob demanda ou via `/<nome>`)
 
-- `arquiteto`: análise, validação de decisões e planos (somente leitura).
-- `backend-java-spring`: API Java 21, Spring Boot 4, DTOs, JPA e regras de negócio.
-- `frontend-react`: React 19, TypeScript `strict`, Design System Cloud e consumo `/api`.
-- `openapi-sync`: sincronização de contratos Java DTO ↔ TypeScript (`src/types/`).
-- `testes-qa`: testes JUnit/Mockito/H2 no backend; typecheck/lint/build e roteiro manual no front.
-- `review`: auditoria pré-commit unificada (qualidade + segurança).
-- `deploy-oracle`: Docker Compose, Nginx proxy, `.env` e build ARM64/OCI.
-- `revisor-auditor`: auditoria somente leitura de código e escopo.
-- `seguranca`: validação, consultas, credenciais, CORS e autenticação.
+- `arquiteto`: orquestrador e planejamento (somente leitura de código); analisa impacto, antecipa quebras e atualiza checklists em `docs/roadmap/`.
+- `executor`: construtor full-stack & banco (Flyway, Java 21 / Spring Boot 4, React 19 / TS strict e sync DTO ↔ TS via `references/`).
+- `revisor`: QA, auditoria pré-commit, segurança (JWT, cross-tenant, sem segredos) e deploy Docker/Oracle Cloud via `references/`.
