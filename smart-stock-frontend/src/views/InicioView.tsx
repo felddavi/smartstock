@@ -1,5 +1,5 @@
-import { AlertTriangle, ArrowRight, CircleCheck, Package, PackageMinus, Wallet } from 'lucide-react';
-import type { Movimentacao, Produto } from '../types/dominio';
+import { AlertTriangle, ArrowRight, CircleCheck, Package, PackageMinus, Receipt, TrendingUp, Wallet } from 'lucide-react';
+import type { Movimentacao, Produto, VendaResumoDTO } from '../types/dominio';
 import type { PaginaAtiva } from '../types/ui';
 import { isProdutoCritico, obterStatusEstoque } from '../utils/estoqueStatus';
 
@@ -13,6 +13,7 @@ const formatadorBRL = new Intl.NumberFormat('pt-BR', {
 interface InicioViewProps {
   produtos: Produto[];
   movimentacoes: Movimentacao[];
+  resumoVendas?: VendaResumoDTO;
   carregando: boolean;
   onAbrirMovimentacao: (produto: Produto) => void;
   onNavegar: (pagina: PaginaAtiva) => void;
@@ -21,12 +22,18 @@ interface InicioViewProps {
 function InicioView({
   produtos,
   movimentacoes,
+  resumoVendas,
   carregando,
   onAbrirMovimentacao,
   onNavegar
 }: InicioViewProps) {
   const listaProdutos: Produto[] = Array.isArray(produtos) ? produtos : [];
   const listaMovimentacoes: Movimentacao[] = Array.isArray(movimentacoes) ? movimentacoes : [];
+  const resumo: VendaResumoDTO = resumoVendas ?? {
+    quantidadeVendas: 0,
+    faturamentoTotal: 0,
+    ticketMedio: 0
+  };
 
   const totalProdutos = listaProdutos.length;
 
@@ -41,7 +48,7 @@ function InicioView({
   const totalEstoqueBaixo = produtosCriticos.length - totalEsgotados;
 
   const movimentacoesAvaria = listaMovimentacoes.filter(
-    (m) => m?.tipoMovimentacao === 'SAIDA_AVARIA'
+    (m) => m?.tipo === 'SAIDA_AVARIA'
   );
   const unidadesAvaria = movimentacoesAvaria.reduce(
     (acumulado, m) => acumulado + Number(m?.quantidade ?? 0),
@@ -116,6 +123,30 @@ function InicioView({
               <span className="inicio-kpi-subtexto">
                 {`${movimentacoesAvaria.length} ${movimentacoesAvaria.length === 1 ? 'registro' : 'registros'}`}
               </span>
+            </article>
+
+            <article className="cloud-surface inicio-kpi-card">
+              <div className="inicio-kpi-topo">
+                <span className="inicio-kpi-label">Faturamento total</span>
+                <TrendingUp size={20} className="inicio-kpi-icone" aria-hidden="true" />
+              </div>
+              <strong className="inicio-kpi-valor">
+                {formatadorBRL.format(Number(resumo.faturamentoTotal ?? 0))}
+              </strong>
+              <span className="inicio-kpi-subtexto">
+                {`${resumo.quantidadeVendas} ${resumo.quantidadeVendas === 1 ? 'venda registrada' : 'vendas registradas'}`}
+              </span>
+            </article>
+
+            <article className="cloud-surface inicio-kpi-card">
+              <div className="inicio-kpi-topo">
+                <span className="inicio-kpi-label">Ticket médio</span>
+                <Receipt size={20} className="inicio-kpi-icone" aria-hidden="true" />
+              </div>
+              <strong className="inicio-kpi-valor">
+                {formatadorBRL.format(Number(resumo.ticketMedio ?? 0))}
+              </strong>
+              <span className="inicio-kpi-subtexto">média por venda realizada</span>
             </article>
           </section>
 

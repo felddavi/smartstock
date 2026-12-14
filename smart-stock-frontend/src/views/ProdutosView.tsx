@@ -9,7 +9,7 @@ import {
   type TransitionEvent
 } from 'react';
 import axios from 'axios';
-import { ArrowLeftRight, Plus, Scale, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, Pencil, Plus, Scale, Search, Trash2, X } from 'lucide-react';
 import api from '../api';
 import type { Produto, ProdutoRequestDTO } from '../types/dominio';
 import type { ChaveStatusEstoque, MostrarToast } from '../types/ui';
@@ -28,6 +28,8 @@ interface FormularioProduto {
   nome: string;
   categoria: string;
   preco: string;
+  precoCusto: string;
+  codigoBarras: string;
   quantidade: string;
   estoqueMinimo: string;
 }
@@ -53,6 +55,8 @@ const FORM_INICIAL: FormularioProduto = {
   nome: '',
   categoria: '',
   preco: '',
+  precoCusto: '',
+  codigoBarras: '',
   quantidade: '',
   estoqueMinimo: ''
 };
@@ -70,6 +74,14 @@ function formatarMoedaInput(valorBruto: string): string {
   if (!digitos) return '';
   const centavos = Number(digitos);
   return (centavos / 100).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function formatarNumeroParaMoedaInput(valor: number | null | undefined): string {
+  if (valor == null || !Number.isFinite(Number(valor))) return '';
+  return Number(valor).toLocaleString('pt-BR', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
@@ -102,6 +114,17 @@ function validarFormularioProduto(valores: FormularioProduto): ErrosFormularioPr
     if (!Number.isFinite(precoNumero) || precoNumero <= 0) {
       erros.preco = 'O preço deve ser maior que zero';
     }
+  }
+
+  if (valores.precoCusto.trim() !== '') {
+    const custoNumero = converterMoedaParaNumero(valores.precoCusto);
+    if (!Number.isFinite(custoNumero) || custoNumero < 0) {
+      erros.precoCusto = 'O preço de custo não pode ser negativo';
+    }
+  }
+
+  if (valores.codigoBarras.trim().length > 64) {
+    erros.codigoBarras = 'O código de barras deve ter no máximo 64 caracteres';
   }
 
   if (valores.quantidade === '' || valores.quantidade == null) {
@@ -138,9 +161,10 @@ function ProdutosView({
   const [statusFiltro, setStatusFiltro] = useState<StatusFiltro>('');
   const [ordenacao, setOrdenacao] = useState<OrdenacaoProduto>('recentes');
 
-  // Estados do Drawer lateral de Novo Produto
+  // Estados do Drawer lateral de Produto (Cadastro / Edição)
   const [drawerMontado, setDrawerMontado] = useState(false);
   const [drawerAberto, setDrawerAberto] = useState(false);
+  const [produtoEditando, setProdutoEditando] = useState<Produto | null>(null);
   const [formulario, setFormulario] = useState<FormularioProduto>(FORM_INICIAL);
   const [errosForm, setErrosForm] = useState<ErrosFormularioProduto>({});
   const [enviando, setEnviando] = useState(false);
@@ -166,8 +190,10 @@ function ProdutosView({
   const produtosFiltrados = useMemo<Produto[]>(() => {
     const termoBusca = normalizarTexto(busca);
     return listaProdutos.filter((produto) => {
-      const correspondeNome =
-        !termoBusca || normalizarTexto(produto.nome).includes(termoBusca);
+      const correspondeBusca =
+        !termoBusca ||
+        normalizarTexto(produto.nome).includes(termoBusca) ||
+        normalizarTexto(produto.codigoBarras).includes(termoBusca);
 
       const correspondeCategoria =
         !categoriaFiltro || String(produto.categoria ?? '').trim() === categoriaFiltro;
@@ -175,7 +201,7 @@ function ProdutosView({
       const status = obterStatusEstoque(produto);
       const correspondeStatus = !statusFiltro || status.chave === statusFiltro;
 
-      return correspondeNome && correspondeCategoria && correspondeStatus;
+      return correspondeBusca && correspondeCategoria && correspondeStatus;
     });
   }, [listaProdutos, busca, categoriaFiltro, statusFiltro]);
 
@@ -204,7 +230,7 @@ function ProdutosView({
     setStatusFiltro('');
   };
 
-  const abrirDrawer = () => {
+  const abrirDrawerComEstado = () => {
     if (timerFechamentoRef.current) {
       clearTimeout(timerFechamentoRef.current);
       timerFechamentoRef.current = null;
@@ -218,12 +244,33 @@ function ProdutosView({
     });
   };
 
+  const abrirDrawerNovo = () => {
+    setProdutoEditando(null);
+    setFormulario(FORM_INICIAL);
+    abrirDrawerComEstado();
+  };
+
+  const abrirDrawerEdicao = (produto: Produto) => {
+    setProdutoEditando(produto);
+    setFormulario({
+      nome: produto.nome ?? '',
+      categoria: produto.categoria ?? '',
+      preco: formatarNumeroParaMoedaInput(produto.preco),
+      precoCusto: formatarNumeroParaMoedaInput(produto.precoCusto),
+      codigoBarras: produto.codigoBarras ?? '',
+      quantidade: String(produto.quantidade ?? 0),
+      estoqueMinimo: String(produto.estoqueMinimo ?? 0)
+    });
+    abrirDrawerComEstado();
+  };
+
   const finalizarFechamentoDrawer = () => {
     if (timerFechamentoRef.current) {
       clearTimeout(timerFechamentoRef.current);
       timerFechamentoRef.current = null;
     }
     setDrawerMontado(false);
+    setProdutoEditando(null);
     setFormulario(FORM_INICIAL);
     setErrosForm({});
     requestAnimationFrame(() => {
@@ -301,7 +348,8 @@ function ProdutosView({
   const aoAlterarCampo =
     (campo: keyof FormularioProduto) => (evento: ChangeEvent<HTMLInputElement>) => {
       const { value } = evento.target;
-      const valorFinal = campo === 'preco' ? formatarMoedaInput(value) : value;
+      const valorFinal =
+        campo === 'preco' || campo === 'precoCusto' ? formatarMoedaInput(value) : value;
       setFormulario((anterior) => ({ ...anterior, [campo]: valorFinal }));
       if (errosForm[campo]) {
         setErrosForm((anterior) => ({ ...anterior, [campo]: '' }));
@@ -326,19 +374,31 @@ function ProdutosView({
       return;
     }
 
+    const precoCustoTrim = formulario.precoCusto.trim();
+    const codigoBarrasTrim = formulario.codigoBarras.trim();
+
     const payload: ProdutoRequestDTO = {
       nome: formulario.nome.trim(),
       categoria: formulario.categoria.trim(),
       preco: Number(converterMoedaParaNumero(formulario.preco).toFixed(2)),
+      precoCusto: precoCustoTrim
+        ? Number(converterMoedaParaNumero(precoCustoTrim).toFixed(2))
+        : null,
+      codigoBarras: codigoBarrasTrim ? codigoBarrasTrim : null,
       quantidade: Number(formulario.quantidade),
       estoqueMinimo: Number(formulario.estoqueMinimo)
     };
 
     setEnviando(true);
     try {
-      await api.post<Produto>(API_PRODUTOS_URL, payload);
+      if (produtoEditando) {
+        await api.put<Produto>(`${API_PRODUTOS_URL}/${produtoEditando.id}`, payload);
+        mostrarToast('sucesso', 'Produto atualizado com sucesso!');
+      } else {
+        await api.post<Produto>(API_PRODUTOS_URL, payload);
+        mostrarToast('sucesso', 'Produto cadastrado com sucesso!');
+      }
 
-      mostrarToast('sucesso', 'Produto cadastrado com sucesso!');
       setEnviando(false);
       setDrawerAberto(false);
       const semAnimacao = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -352,10 +412,10 @@ function ProdutosView({
       }
       onRecarregar();
     } catch (erroApi: unknown) {
-      console.error('Erro ao cadastrar produto:', erroApi);
+      console.error('Erro ao salvar produto:', erroApi);
       mostrarToast(
         'erro',
-        extrairMensagemErro(erroApi, 'Erro ao cadastrar produto. Verifique os campos.')
+        extrairMensagemErro(erroApi, 'Erro ao salvar produto. Verifique os campos.')
       );
       setEnviando(false);
     }
@@ -412,7 +472,7 @@ function ProdutosView({
           ref={botaoNovoProdutoRef}
           type="button"
           className="btn btn-primary produtos-btn-novo"
-          onClick={abrirDrawer}
+          onClick={abrirDrawerNovo}
         >
           <Plus size={18} aria-hidden="true" />
           Novo Produto
@@ -426,10 +486,10 @@ function ProdutosView({
             <input
               type="text"
               className="form-control produtos-busca-input"
-              placeholder="Buscar produto por nome..."
+              placeholder="Buscar produto por nome ou código de barras..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              aria-label="Buscar produto por nome"
+              aria-label="Buscar produto por nome ou código de barras"
             />
             {Boolean(busca) && (
               <button
@@ -529,7 +589,7 @@ function ProdutosView({
             <p className="produtos-estado-texto">
               Cadastre o primeiro item para começar a controlar o estoque.
             </p>
-            <button type="button" className="btn btn-primary" onClick={abrirDrawer}>
+            <button type="button" className="btn btn-primary" onClick={abrirDrawerNovo}>
               <Plus size={16} aria-hidden="true" />
               Novo Produto
             </button>
@@ -560,7 +620,12 @@ function ProdutosView({
                   const status = obterStatusEstoque(produto);
                   return (
                     <tr key={`produto-${produto.id}`}>
-                      <td className="produtos-nome-cell">{produto.nome}</td>
+                      <td className="produtos-nome-cell">
+                        <div>{produto.nome}</div>
+                        {produto.codigoBarras && (
+                          <span className="produtos-sku-sub">{`SKU: ${produto.codigoBarras}`}</span>
+                        )}
+                      </td>
                       <td>
                         <span className="produtos-categoria-tag">{produto.categoria}</span>
                       </td>
@@ -572,6 +637,16 @@ function ProdutosView({
                       </td>
                       <td>
                         <div className="produtos-acoes">
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => abrirDrawerEdicao(produto)}
+                            title="Editar produto"
+                            aria-label={`Editar ${produto.nome}`}
+                          >
+                            <Pencil size={15} aria-hidden="true" />
+                            <span>Editar</span>
+                          </button>
                           <button
                             type="button"
                             className="btn btn-primary btn-sm"
@@ -630,7 +705,7 @@ function ProdutosView({
           >
             <div className="drawer-header">
               <h3 id="titulo-drawer-produto" className="produtos-drawer-titulo">
-                Novo Produto
+                {produtoEditando ? 'Editar Produto' : 'Novo Produto'}
               </h3>
               <button
                 type="button"
@@ -690,7 +765,7 @@ function ProdutosView({
                 </div>
 
                 <div className="input-group">
-                  <label htmlFor="novo-preco">Preço (R$)</label>
+                  <label htmlFor="novo-preco">Preço de Venda (R$)</label>
                   <input
                     id="novo-preco"
                     className={`form-control ${errosForm.preco ? 'produtos-input-erro' : ''}`}
@@ -710,7 +785,47 @@ function ProdutosView({
                 </div>
 
                 <div className="input-group">
-                  <label htmlFor="drawer-produto-quantidade">Quantidade Inicial</label>
+                  <label htmlFor="drawer-produto-preco-custo">Preço de Custo (R$) — opcional</label>
+                  <input
+                    id="drawer-produto-preco-custo"
+                    className={`form-control ${errosForm.precoCusto ? 'produtos-input-erro' : ''}`}
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    value={formulario.precoCusto}
+                    onChange={aoAlterarCampo('precoCusto')}
+                    aria-invalid={Boolean(errosForm.precoCusto)}
+                  />
+                  {errosForm.precoCusto && (
+                    <span className="produtos-campo-erro" role="alert">
+                      {errosForm.precoCusto}
+                    </span>
+                  )}
+                </div>
+
+                <div className="input-group">
+                  <label htmlFor="drawer-produto-codigo-barras">Código de Barras / SKU — opcional</label>
+                  <input
+                    id="drawer-produto-codigo-barras"
+                    className={`form-control ${errosForm.codigoBarras ? 'produtos-input-erro' : ''}`}
+                    type="text"
+                    maxLength={64}
+                    placeholder="Ex: 7891234567890"
+                    value={formulario.codigoBarras}
+                    onChange={aoAlterarCampo('codigoBarras')}
+                    aria-invalid={Boolean(errosForm.codigoBarras)}
+                  />
+                  {errosForm.codigoBarras && (
+                    <span className="produtos-campo-erro" role="alert">
+                      {errosForm.codigoBarras}
+                    </span>
+                  )}
+                </div>
+
+                <div className="input-group">
+                  <label htmlFor="drawer-produto-quantidade">
+                    {produtoEditando ? 'Saldo Atual' : 'Quantidade Inicial'}
+                  </label>
                   <input
                     id="drawer-produto-quantidade"
                     className={`form-control ${errosForm.quantidade ? 'produtos-input-erro' : ''}`}
@@ -767,8 +882,9 @@ function ProdutosView({
                 form="form-novo-produto"
                 className="btn btn-primary"
                 disabled={enviando}
+                aria-busy={enviando}
               >
-                {enviando ? 'Salvando...' : 'Salvar Produto'}
+                {enviando ? 'Salvando...' : produtoEditando ? 'Salvar Alterações' : 'Salvar Produto'}
               </button>
             </div>
           </aside>

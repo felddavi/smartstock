@@ -10,14 +10,22 @@ import AjusteModal from './components/AjusteModal';
 import InicioView from './views/InicioView';
 import ProdutosView from './views/ProdutosView';
 import HistoricoView from './views/HistoricoView';
-import type { Movimentacao, Produto } from './types/dominio';
+import type { Movimentacao, Produto, VendaResponseDTO, VendaResumoDTO } from './types/dominio';
 import type { MostrarToast, PaginaAtiva, Toast, ItemCarrinho } from './types/ui';
 import { extrairMensagemErro } from './utils/mensagemErro';
 
 const API_PRODUTOS_URL = '/api/produtos';
 const API_MOVIMENTACOES_URL = '/api/movimentacoes';
+const API_VENDAS_URL = '/api/vendas';
+const API_VENDAS_RESUMO_URL = '/api/vendas/resumo';
 const MAX_TOASTS_VISIVEIS = 3;
 const STORAGE_TEMA_KEY = 'smartstock-theme';
+
+const RESUMO_VENDAS_INICIAL: VendaResumoDTO = {
+  quantidadeVendas: 0,
+  faturamentoTotal: 0,
+  ticketMedio: 0
+};
 
 type Tema = 'light' | 'dark';
 
@@ -32,6 +40,8 @@ function App() {
   // Estado global de dados
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [movimentacoes, setMovimentacoes] = useState<Movimentacao[]>([]);
+  const [vendas, setVendas] = useState<VendaResponseDTO[]>([]);
+  const [resumoVendas, setResumoVendas] = useState<VendaResumoDTO>(RESUMO_VENDAS_INICIAL);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
 
@@ -62,17 +72,21 @@ function App() {
     setToasts((anteriores) => anteriores.filter((toast) => toast.id !== id));
   }, []);
 
-  // Carrega produtos e movimentações em paralelo
+  // Carrega produtos, movimentações, vendas e resumo comercial em paralelo
   const recarregar = useCallback(async () => {
     setCarregando(true);
     setErro('');
     try {
-      const [respostaProdutos, respostaMovimentacoes] = await Promise.all([
+      const [respostaProdutos, respostaMovimentacoes, respostaVendas, respostaResumo] = await Promise.all([
         api.get<Produto[]>(API_PRODUTOS_URL),
-        api.get<Movimentacao[]>(API_MOVIMENTACOES_URL)
+        api.get<Movimentacao[]>(API_MOVIMENTACOES_URL),
+        api.get<VendaResponseDTO[]>(API_VENDAS_URL),
+        api.get<VendaResumoDTO>(API_VENDAS_RESUMO_URL)
       ]);
       setProdutos(Array.isArray(respostaProdutos.data) ? respostaProdutos.data : []);
       setMovimentacoes(Array.isArray(respostaMovimentacoes.data) ? respostaMovimentacoes.data : []);
+      setVendas(Array.isArray(respostaVendas.data) ? respostaVendas.data : []);
+      setResumoVendas(respostaResumo.data ?? RESUMO_VENDAS_INICIAL);
     } catch (erroCarga: unknown) {
       console.error('Erro ao carregar dados:', erroCarga);
       const mensagem = extrairMensagemErro(erroCarga, 'Falha ao carregar os dados.');
@@ -84,7 +98,15 @@ function App() {
   }, [mostrarToast]);
 
   useEffect(() => {
-    recarregar();
+    let ativo = true;
+    void Promise.resolve().then(() => {
+      if (ativo) {
+        void recarregar();
+      }
+    });
+    return () => {
+      ativo = false;
+    };
   }, [recarregar]);
 
   useEffect(() => {
@@ -170,6 +192,7 @@ function App() {
             <InicioView
               produtos={produtos}
               movimentacoes={movimentacoes}
+              resumoVendas={resumoVendas}
               carregando={carregando}
               onAbrirMovimentacao={setProdutoMovimentacao}
               onNavegar={navegarPara}
@@ -179,6 +202,8 @@ function App() {
           {paginaAtiva === 'historico' && (
             <HistoricoView
               movimentacoes={movimentacoes}
+              vendas={vendas}
+              resumoVendas={resumoVendas}
               carregando={carregando}
               mostrarToast={mostrarToast}
             />

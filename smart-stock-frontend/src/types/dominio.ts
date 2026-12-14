@@ -4,11 +4,19 @@ export type TipoMovimentacao =
   | 'SAIDA_VENDA'
   | 'SAIDA_AVARIA';
 
+export type FormaPagamento =
+  | 'DINHEIRO'
+  | 'PIX'
+  | 'CARTAO_DEBITO'
+  | 'CARTAO_CREDITO';
+
 export interface Produto {
   id: number;
   nome: string;
   categoria: string;
   preco: number;
+  precoCusto: number | null;
+  codigoBarras: string | null;
   quantidade: number;
   estoqueMinimo: number;
 }
@@ -17,6 +25,8 @@ export interface ProdutoRequestDTO {
   nome: string;
   categoria: string;
   preco: number;
+  precoCusto?: number | null;
+  codigoBarras?: string | null;
   quantidade: number;
   estoqueMinimo: number;
 }
@@ -24,7 +34,7 @@ export interface ProdutoRequestDTO {
 export interface Movimentacao {
   id: number;
   produto: Produto;
-  tipoMovimentacao: TipoMovimentacao;
+  tipo: TipoMovimentacao;
   quantidade: number;
   motivo: string | null;
   dataHora: string;
@@ -43,6 +53,7 @@ export interface ItemVendaDTO {
 }
 
 export interface VendaRequestDTO {
+  formaPagamento: FormaPagamento;
   itens: ItemVendaDTO[];
 }
 
@@ -59,5 +70,12 @@ export interface VendaResponseDTO {
   id: number;
   dataHora: string;
   valorTotal: number;
+  formaPagamento: FormaPagamento;
   itens: ItemVendaResponseDTO[];
+}
+
+export interface VendaResumoDTO {
+  quantidadeVendas: number;
+  faturamentoTotal: number;
+  ticketMedio: number;
 }

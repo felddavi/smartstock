@@ -1,3 +1,26 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme inline {
+  --color-topbar: var(--color-topbar);
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-border: var(--color-border);
+  --color-text: var(--color-text);
+  --color-text-muted: var(--color-text-muted);
+  --color-accent: var(--color-accent);
+  --color-accent-hover: var(--color-accent-hover);
+  --color-accent-light: var(--color-accent-light);
+  --color-status-normal-bg: var(--color-status-normal-bg);
+  --color-status-normal-text: var(--color-status-normal-text);
+  --color-status-low-bg: var(--color-status-low-bg);
+  --color-status-low-text: var(--color-status-low-text);
+  --color-status-empty-bg: var(--color-status-empty-bg);
+  --color-status-empty-text: var(--color-status-empty-text);
+}
+
 :root {
   /* Paleta SaaS de Gestão de Estoque */
   --bg-app: #f1f5f9;
@@ -122,41 +145,43 @@
   --shadow-cloud-md: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-body {
-  margin: 0;
-  padding: 0;
-  font-family: var(--font-sans);
-  background-color: var(--bg-app);
-  color: var(--text-primary);
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-}
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
 
-#root {
-  width: 100%;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-}
+  #root {
+    width: 100%;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+  }
 
-h1, h2, h3, h4, p {
-  margin: 0;
-}
+  h1, h2, h3, h4, p {
+    margin: 0;
+  }
 
-button, input, select, textarea {
-  font-family: inherit;
-  font-size: 0.95rem;
-}
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: 0.95rem;
+  }
 
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
 }

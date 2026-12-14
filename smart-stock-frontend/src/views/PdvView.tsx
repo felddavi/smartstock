@@ -10,8 +10,9 @@ import {
   X
 } from 'lucide-react';
 import api from '../api';
-import type { Produto, VendaRequestDTO, VendaResponseDTO } from '../types/dominio';
+import type { FormaPagamento, Produto, VendaRequestDTO, VendaResponseDTO } from '../types/dominio';
 import type { ItemCarrinho, MostrarToast } from '../types/ui';
+import { OPCOES_FORMA_PAGAMENTO } from '../utils/formaPagamento';
 import { extrairMensagemErro } from '../utils/mensagemErro';
 
 const CENTAVOS_POR_REAL = 100;
@@ -63,6 +64,7 @@ function PdvView({
   mostrarToast
 }: PdvViewProps) {
   const [buscaPdv, setBuscaPdv] = useState('');
+  const [formaPagamento, setFormaPagamento] = useState<FormaPagamento>('DINHEIRO');
   const [enviandoVenda, setEnviandoVenda] = useState(false);
   const [mensagemErro, setMensagemErro] = useState('');
 
@@ -78,7 +80,8 @@ function PdvView({
     (p) =>
       !termo ||
       normalizarTexto(p.nome).includes(termo) ||
-      normalizarTexto(p.categoria).includes(termo)
+      normalizarTexto(p.categoria).includes(termo) ||
+      normalizarTexto(p.codigoBarras).includes(termo)
   );
 
   const quantidadeNoCarrinho = (produtoId: number): number =>
@@ -125,6 +128,7 @@ function PdvView({
     setMensagemErro('');
 
     const payload: VendaRequestDTO = {
+      formaPagamento,
       itens: itensCarrinho.map((item) => ({
         produtoId: item.produtoId,
         quantidade: item.quantidade
@@ -181,14 +185,16 @@ function PdvView({
             </span>
           </div>
 
-          <label htmlFor="pdv-busca" className="pdv-sr-only">Buscar produto por nome ou categoria</label>
+          <label htmlFor="pdv-busca" className="pdv-sr-only">
+            Buscar produto por nome, categoria ou código de barras
+          </label>
           <div className="pdv-busca-wrapper">
             <Search size={16} className="pdv-busca-icone" aria-hidden="true" />
             <input
               id="pdv-busca"
               type="text"
               className="form-control pdv-busca-input"
-              placeholder="Buscar por nome ou categoria..."
+              placeholder="Buscar por nome, categoria ou código de barras..."
               value={buscaPdv}
               onChange={(e) => setBuscaPdv(e.target.value)}
               autoFocus
@@ -325,6 +331,25 @@ function PdvView({
             <strong>{formatarMoeda(totalCentavos)}</strong>
           </div>
 
+          <div className="pdv-pagamento-grupo">
+            <label htmlFor="pdv-forma-pagamento" className="pdv-pagamento-label">
+              Forma de pagamento
+            </label>
+            <select
+              id="pdv-forma-pagamento"
+              className="form-control"
+              value={formaPagamento}
+              onChange={(e) => setFormaPagamento(e.target.value as FormaPagamento)}
+              disabled={enviandoVenda}
+            >
+              {OPCOES_FORMA_PAGAMENTO.map((opcao) => (
+                <option key={opcao.valor} value={opcao.valor}>
+                  {opcao.rotulo}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {mensagemErro && (
             <div className="pdv-feedback pdv-feedback--erro" role="alert">
               <CircleAlert size={16} aria-hidden="true" />
@@ -337,6 +362,7 @@ function PdvView({
             className="btn btn-primary pdv-finalizar"
             onClick={handleFinalizarVenda}
             disabled={enviandoVenda || itensCarrinho.length === 0}
+            aria-busy={enviandoVenda}
           >
             {enviandoVenda ? 'Finalizando...' : 'Finalizar Venda'}
           </button>

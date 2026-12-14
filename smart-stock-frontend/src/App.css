@@ -1548,3 +1548,126 @@
   color: var(--color-status-empty-text);
   border: 1px solid var(--color-status-empty-text);
 }
+
+
+/* =========================================================
+   ETAPA E1.5 — SKU, PAGAMENTO NO PDV E ABAS DE HISTÓRICO
+   ========================================================= */
+
+.produtos-sku-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.pdv-pagamento-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pdv-pagamento-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.historico-tabs {
+  display: flex;
+  gap: var(--space-sm);
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 2px;
+}
+
+.historico-tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 10px 16px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+.historico-tab:hover {
+  color: var(--color-text);
+  background-color: var(--color-surface);
+}
+
+.historico-tab.is-active {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+  background-color: var(--color-surface);
+}
+
+.historico-tab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.historico-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.historico-resumo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.historico-resumo-card {
+  padding: var(--space-md) var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.historico-resumo-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.historico-resumo-valor {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.historico-vendas-filtros {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(180px, 1fr);
+  gap: var(--space-md);
+  align-items: end;
+}
+
+.historico-itens-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.86rem;
+  color: var(--color-text-muted);
+}
+
+.historico-valor-cell {
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+@media (max-width: 768px) {
+  .historico-resumo-grid,
+  .historico-vendas-filtros {
+    grid-template-columns: 1fr;
+  }
+}
