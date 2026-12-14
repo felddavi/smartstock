@@ -33,10 +33,10 @@ que pode ser consultado com filtros e exportado em PDF.
 |                                          **Início**                                           |                                        **Produtos**                                         |
 | :-------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------: |
 |              <img src="docs/img/TelaInicio.png" alt="Tela Início" width="420" />              |           <img src="docs/img/TelaProdutos.png" alt="Tela Produtos" width="420" />           |
-| 4 KPIs em tempo real (produtos, valor em estoque, itens críticos e avarias) e atenção rápida. | Filtros combinados (nome, categoria e status), Drawer lateral de cadastro e ajuste/balanço. |
+| 6 KPIs em tempo real (estoque, avarias, faturamento e ticket médio) e atenção rápida. | Busca por nome/SKU, filtros combinados, cadastro/edição no Drawer (custo e SKU) e balanço. |
 |                                         **Histórico**                                         |                                       **Caixa (PDV)**                                       |
 |           <img src="docs/img/TelaHistorico.png" alt="Tela Histórico" width="420" />           |            <img src="docs/img/TelaCaixa.png" alt="Tela Caixa PDV" width="420" />            |
-|      Auditoria de entradas e saídas por direção, tipo e produto, com exportação em PDF.       |     Busca instantânea, carrinho em centavos com trava de saldo físico e venda atômica.      |
+|   Abas de Movimentações e Vendas (resumo, filtros por pagamento/busca) e exportação em PDF.   |   Busca por nome/SKU, carrinho em centavos com trava de saldo, forma de pagamento e venda atômica.   |
 
 ---
 
@@ -53,8 +53,8 @@ flowchart LR
 
 | Camada                 | Tecnologias                                                                                                                   |
 | :--------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
-| **Frontend**           | React 19, TypeScript, Vite, Axios, `lucide-react`, `jspdf` & `jspdf-autotable`, Oxlint                                        |
-| **Backend**            | Java 21, Spring Boot 4.1.1, Spring Data JPA / Hibernate, Jakarta Validation, SpringDoc OpenAPI 3, Maven Wrapper (`mvnw`)      |
+| **Frontend**           | React 19, TypeScript, Vite, Tailwind CSS v4, Axios, `lucide-react`, `jspdf` & `jspdf-autotable`, Oxlint |
+| **Backend**            | Java 21, Spring Boot 4.1.1, Spring Data JPA / Hibernate, Flyway, Jakarta Validation, SpringDoc OpenAPI 3, Maven Wrapper (`mvnw`) |
 | **Banco de Dados**     | MySQL 8.4 (aplicação e deploy) · H2 em memória (exclusivo para testes automatizados)                                          |
 | **Containers & Proxy** | Docker Compose, builds multi-stage (`eclipse-temurin:21-jdk-noble` → `21-jre-alpine`; `node:22-alpine` → `nginx:1.27-alpine`) |
 
@@ -156,9 +156,10 @@ git pull && docker compose up -d --build
 
 | Método | Rota               | Descrição                                                                    |
 | :----: | :----------------- | :--------------------------------------------------------------------------- |
-| `POST` | `/api/vendas`      | Realiza uma venda atômica (valida itens, baixa estoque e gera movimentações) |
-| `GET`  | `/api/vendas`      | Lista todas as vendas                                                        |
-| `GET`  | `/api/vendas/{id}` | Busca uma venda pelo ID, com seus itens                                      |
+| `POST` | `/api/vendas`        | Realiza uma venda atômica (valida itens e forma de pagamento, baixa estoque e gera movimentações) |
+| `GET`  | `/api/vendas`        | Lista todas as vendas                                                                            |
+| `GET`  | `/api/vendas/{id}`   | Busca uma venda pelo ID, com seus itens                                                          |
+| `GET`  | `/api/vendas/resumo` | Retorna o resumo comercial (quantidade de vendas, faturamento total e ticket médio)              |
 
 #### Documentação OpenAPI e Coleção Bruno
 
@@ -199,7 +200,6 @@ git pull && docker compose up -d --build
 - **Autenticação e autorização:** a API não tem autenticação e a demo é pública; o próximo passo é adicionar Spring Security com JWT e controle de acesso por perfil.
 - **Domínio e HTTPS:** a demonstração atual responde via HTTP; o próximo passo é configurar domínio próprio e certificado TLS/HTTPS (Let's Encrypt).
 - **Dados de demonstração e reset:** criar carga inicial de dados de demonstração e rotina de reset periódico para a base pública.
-- **Migrações de banco:** substituir `ddl-auto=update` por migrações versionadas com **Flyway** (`ddl-auto=validate`).
 - **Testes automatizados e integração:** implementar testes de interface com **Vitest** + **React Testing Library** e testes de integração com **Testcontainers** (MySQL real).
 - **CI/CD e code splitting:** automatizar lint, testes e build no **GitHub Actions** e carregar `jspdf` sob demanda (`import()`) apenas ao exportar PDF.
 
