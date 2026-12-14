@@ -1,5 +1,6 @@
 package com.smartstock.backend.model;
 
+import com.smartstock.backend.model.enums.FormaPagamento;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -28,6 +29,10 @@ public class Venda {
 
     @Column(name = "valor_total", nullable = false, precision = 10, scale = 2)
     private BigDecimal valorTotal;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "forma_pagamento", nullable = false, length = 32)
+    private FormaPagamento formaPagamento;
 
     // Itens são persistidos/removidos junto com a venda (agregado único)
     @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true)

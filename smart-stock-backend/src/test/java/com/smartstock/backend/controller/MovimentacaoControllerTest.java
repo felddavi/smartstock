@@ -1,7 +1,7 @@
 package com.smartstock.backend.controller;
 
-import com.smartstock.backend.dto.MovimentacaoRequestDTO;
-import com.smartstock.backend.model.Movimentacao;
+import com.smartstock.backend.dto.MovimentacaoResponseDTO;
+import com.smartstock.backend.dto.ProdutoResponseDTO;
 import com.smartstock.backend.model.Produto;
 import com.smartstock.backend.model.enums.TipoMovimentacao;
 import com.smartstock.backend.service.MovimentacaoService;
@@ -37,8 +37,8 @@ class MovimentacaoControllerTest {
     @DisplayName("POST /api/movimentacoes - Deve retornar 201 Created quando movimentação for registrada com sucesso")
     void deveRetornar201AoRegistrarMovimentacaoValida() throws Exception {
         Produto produto = new Produto(1L, "Teclado", "Periféricos", new BigDecimal("100.00"), 15, 2);
-        Movimentacao mov = new Movimentacao(
-                10L, produto, TipoMovimentacao.ENTRADA_REPOSICAO, 5, "Compra nota 123", LocalDateTime.now()
+        MovimentacaoResponseDTO mov = new MovimentacaoResponseDTO(
+                10L, ProdutoResponseDTO.from(produto), TipoMovimentacao.ENTRADA_REPOSICAO, 5, "Compra nota 123", LocalDateTime.now()
         );
 
         when(movimentacaoService.registrarMovimentacao(
@@ -59,7 +59,8 @@ class MovimentacaoControllerTest {
                         .content(jsonRequest))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(10))
-                .andExpect(jsonPath("$.tipoMovimentacao").value("ENTRADA_REPOSICAO"))
+                .andExpect(jsonPath("$.tipo").value("ENTRADA_REPOSICAO"))
+                .andExpect(jsonPath("$.tipoMovimentacao").doesNotExist())
                 .andExpect(jsonPath("$.quantidade").value(5))
                 .andExpect(jsonPath("$.motivo").value("Compra nota 123"));
     }
@@ -91,8 +92,8 @@ class MovimentacaoControllerTest {
     @DisplayName("GET /api/movimentacoes - Deve retornar 200 OK com lista de histórico")
     void deveRetornar200AoListarHistorico() throws Exception {
         Produto produto = new Produto(1L, "Mouse", "Periféricos", new BigDecimal("50.00"), 10, 2);
-        Movimentacao mov = new Movimentacao(
-                1L, produto, TipoMovimentacao.ENTRADA_REPOSICAO, 10, "Estoque inicial", LocalDateTime.now()
+        MovimentacaoResponseDTO mov = new MovimentacaoResponseDTO(
+                1L, ProdutoResponseDTO.from(produto), TipoMovimentacao.ENTRADA_REPOSICAO, 10, "Estoque inicial", LocalDateTime.now()
         );
 
         when(movimentacaoService.listarHistorico()).thenReturn(List.of(mov));
@@ -100,7 +101,8 @@ class MovimentacaoControllerTest {
         mockMvc.perform(get("/api/movimentacoes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].tipoMovimentacao").value("ENTRADA_REPOSICAO"))
+                .andExpect(jsonPath("$[0].tipo").value("ENTRADA_REPOSICAO"))
+                .andExpect(jsonPath("$[0].tipoMovimentacao").doesNotExist())
                 .andExpect(jsonPath("$[0].quantidade").value(10));
     }
 
@@ -108,8 +110,8 @@ class MovimentacaoControllerTest {
     @DisplayName("GET /api/movimentacoes/produto/{produtoId} - Deve retornar 200 OK com histórico do produto")
     void deveRetornar200AoListarHistoricoPorProduto() throws Exception {
         Produto produto = new Produto(2L, "Monitor", "Monitores", new BigDecimal("900.00"), 5, 1);
-        Movimentacao mov = new Movimentacao(
-                5L, produto, TipoMovimentacao.SAIDA_VENDA, 1, "Venda balcão", LocalDateTime.now()
+        MovimentacaoResponseDTO mov = new MovimentacaoResponseDTO(
+                5L, ProdutoResponseDTO.from(produto), TipoMovimentacao.SAIDA_VENDA, 1, "Venda balcão", LocalDateTime.now()
         );
 
         when(movimentacaoService.listarHistoricoPorProduto(2L)).thenReturn(List.of(mov));
@@ -118,6 +120,7 @@ class MovimentacaoControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(5))
                 .andExpect(jsonPath("$[0].produto.id").value(2))
-                .andExpect(jsonPath("$[0].tipoMovimentacao").value("SAIDA_VENDA"));
+                .andExpect(jsonPath("$[0].tipo").value("SAIDA_VENDA"))
+                .andExpect(jsonPath("$[0].tipoMovimentacao").doesNotExist());
     }
 }

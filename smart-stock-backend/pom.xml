@@ -49,6 +49,17 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
+        <!-- Flyway (Para gerenciar as migrações do banco de dados) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- Documentação Automática da API (Swagger UI + OpenAPI V3 para o Bruno) -->
         <dependency>
             <groupId>org.springdoc</groupId>

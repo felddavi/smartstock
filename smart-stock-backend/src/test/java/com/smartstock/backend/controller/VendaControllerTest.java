@@ -4,6 +4,8 @@ import com.smartstock.backend.dto.ItemVendaDTO;
 import com.smartstock.backend.dto.ItemVendaResponseDTO;
 import com.smartstock.backend.dto.VendaRequestDTO;
 import com.smartstock.backend.dto.VendaResponseDTO;
+import com.smartstock.backend.dto.VendaResumoDTO;
+import com.smartstock.backend.model.enums.FormaPagamento;
 import com.smartstock.backend.service.VendaService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -40,6 +43,7 @@ class VendaControllerTest {
                 1L,
                 LocalDateTime.of(2026, 10, 24, 15, 0),
                 new BigDecimal("150.00"),
+                FormaPagamento.PIX,
                 List.of(new ItemVendaResponseDTO(
                         10L, 1L, "Teclado", 1, new BigDecimal("150.00"), new BigDecimal("150.00")
                 ))
@@ -49,6 +53,7 @@ class VendaControllerTest {
 
         String jsonRequest = """
                 {
+                    "formaPagamento": "PIX",
                     "itens": [
                         { "produtoId": 1, "quantidade": 1 }
                     ]
@@ -61,6 +66,7 @@ class VendaControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.valorTotal").value(150.00))
+                .andExpect(jsonPath("$.formaPagamento").value("PIX"))
                 .andExpect(jsonPath("$.itens[0].produtoNome").value("Teclado"));
     }
 
@@ -73,6 +79,7 @@ class VendaControllerTest {
 
         String jsonRequest = """
                 {
+                    "formaPagamento": "PIX",
                     "itens": [
                         { "produtoId": 2, "quantidade": 5 }
                     ]
@@ -93,6 +100,7 @@ class VendaControllerTest {
                 1L,
                 LocalDateTime.of(2026, 10, 24, 15, 0),
                 new BigDecimal("100.00"),
+                FormaPagamento.CARTAO_CREDITO,
                 List.of()
         );
 
@@ -101,7 +109,8 @@ class VendaControllerTest {
         mockMvc.perform(get("/api/vendas"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].valorTotal").value(100.00));
+                .andExpect(jsonPath("$[0].valorTotal").value(100.00))
+                .andExpect(jsonPath("$[0].formaPagamento").value("CARTAO_CREDITO"));
     }
 
     @Test
@@ -111,6 +120,7 @@ class VendaControllerTest {
                 1L,
                 LocalDateTime.of(2026, 10, 24, 15, 0),
                 new BigDecimal("100.00"),
+                FormaPagamento.CARTAO_CREDITO,
                 List.of()
         );
 
@@ -118,7 +128,8 @@ class VendaControllerTest {
 
         mockMvc.perform(get("/api/vendas/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1));
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.formaPagamento").value("CARTAO_CREDITO"));
     }
 
     @Test
@@ -128,5 +139,37 @@ class VendaControllerTest {
 
         mockMvc.perform(get("/api/vendas/99"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("POST /api/vendas - Deve retornar 400 Bad Request quando formaPagamento for ausente")
+    void deveRetornar400QuandoFormaPagamentoForAusente() throws Exception {
+        String jsonSemFormaPagamento = """
+                {
+                    "itens": [
+                        { "produtoId": 1, "quantidade": 1 }
+                    ]
+                }
+                """;
+
+        mockMvc.perform(post("/api/vendas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonSemFormaPagamento))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(vendaService);
+    }
+
+    @Test
+    @DisplayName("GET /api/vendas/resumo - Deve retornar 200 OK com resumo comercial")
+    void deveRetornar200ComResumoComercial() throws Exception {
+        VendaResumoDTO resumo = new VendaResumoDTO(4L, new BigDecimal("500.00"), new BigDecimal("125.00"));
+        when(vendaService.obterResumoComercial()).thenReturn(resumo);
+
+        mockMvc.perform(get("/api/vendas/resumo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadeVendas").value(4))
+                .andExpect(jsonPath("$.faturamentoTotal").value(500.00))
+                .andExpect(jsonPath("$.ticketMedio").value(125.00));
     }
 }

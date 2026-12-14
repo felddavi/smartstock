@@ -4,10 +4,12 @@ import com.smartstock.backend.dto.ItemVendaDTO;
 import com.smartstock.backend.dto.ItemVendaResponseDTO;
 import com.smartstock.backend.dto.VendaRequestDTO;
 import com.smartstock.backend.dto.VendaResponseDTO;
+import com.smartstock.backend.dto.VendaResumoDTO;
 import com.smartstock.backend.model.ItemVenda;
 import com.smartstock.backend.model.Movimentacao;
 import com.smartstock.backend.model.Produto;
 import com.smartstock.backend.model.Venda;
+import com.smartstock.backend.model.enums.FormaPagamento;
 import com.smartstock.backend.model.enums.TipoMovimentacao;
 import com.smartstock.backend.repository.MovimentacaoRepository;
 import com.smartstock.backend.repository.ProdutoRepository;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 
 @Service
@@ -45,6 +48,9 @@ public class VendaService {
     public VendaResponseDTO realizarVenda(VendaRequestDTO dto) {
         if (dto == null || dto.itens() == null || dto.itens().isEmpty()) {
             throw new RuntimeException("A venda deve conter pelo menos um item.");
+        }
+        if (dto.formaPagamento() == null) {
+            throw new RuntimeException("A forma de pagamento é obrigatória.");
         }
 
         // Validação inicial dos itens
@@ -109,6 +115,7 @@ public class VendaService {
             venda.adicionarItem(itemVenda);
         }
 
+        venda.setFormaPagamento(dto.formaPagamento());
         venda.setValorTotal(valorTotalVenda);
 
         // Salva a venda e os itens em cascata
@@ -127,14 +134,30 @@ public class VendaService {
         return toResponseDTO(vendaSalva);
     }
 
+    @Transactional(readOnly = true)
     public List<VendaResponseDTO> listarTodas() {
-        return vendaRepository.findAll().stream()
+        return vendaRepository.findAllByOrderByDataHoraDesc().stream()
                 .map(this::toResponseDTO)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public Optional<VendaResponseDTO> buscarPorId(Long id) {
-        return vendaRepository.findById(id).map(this::toResponseDTO);
+        return vendaRepository.findComItensById(id).map(this::toResponseDTO);
+    }
+
+    @Transactional(readOnly = true)
+    public VendaResumoDTO obterResumoComercial() {
+        long quantidadeVendas = vendaRepository.count();
+        BigDecimal faturamentoTotal = vendaRepository.somarValorTotal()
+                .orElse(BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal ticketMedio = quantidadeVendas == 0
+                ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                : faturamentoTotal.divide(BigDecimal.valueOf(quantidadeVendas), 2, RoundingMode.HALF_UP);
+
+        return new VendaResumoDTO(quantidadeVendas, faturamentoTotal, ticketMedio);
     }
 
     private VendaResponseDTO toResponseDTO(Venda venda) {
@@ -154,6 +177,7 @@ public class VendaService {
                 venda.getId(),
                 venda.getDataHora(),
                 venda.getValorTotal(),
+                venda.getFormaPagamento(),
                 itensDTO
         );
     }

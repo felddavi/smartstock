@@ -33,24 +33,33 @@ public class ProdutoService {
     // Cadastrar novo produto a partir do DTO
     public Produto salvar(ProdutoRequestDTO dto) {
         Produto produto = new Produto();
-        produto.setNome(dto.nome());
-        produto.setCategoria(dto.categoria());
-        produto.setPreco(dto.preco());
-        produto.setQuantidade(dto.quantidade());
-        produto.setEstoqueMinimo(dto.estoqueMinimo());
+        aplicarDados(produto, dto);
         return produtoRepository.save(produto);
     }
 
     // Atualizar produto existente a partir do DTO
     public Optional<Produto> atualizar(Long id, ProdutoRequestDTO dto) {
         return produtoRepository.findById(id).map(produtoExistente -> {
-            produtoExistente.setNome(dto.nome());
-            produtoExistente.setCategoria(dto.categoria());
-            produtoExistente.setPreco(dto.preco());
-            produtoExistente.setQuantidade(dto.quantidade());
-            produtoExistente.setEstoqueMinimo(dto.estoqueMinimo());
+            aplicarDados(produtoExistente, dto);
             return produtoRepository.save(produtoExistente);
         });
+    }
+
+    private void aplicarDados(Produto produto, ProdutoRequestDTO dto) {
+        produto.setNome(dto.nome());
+        produto.setCategoria(dto.categoria());
+        produto.setPreco(dto.preco());
+        produto.setPrecoCusto(dto.precoCusto());
+        produto.setCodigoBarras(normalizarCodigoBarras(dto.codigoBarras()));
+        produto.setQuantidade(dto.quantidade());
+        produto.setEstoqueMinimo(dto.estoqueMinimo());
+    }
+
+    private String normalizarCodigoBarras(String codigoBarras) {
+        if (codigoBarras == null || codigoBarras.isBlank()) {
+            return null;
+        }
+        return codigoBarras.trim();
     }
 
     // Sobrecarga para salvar entidade diretamente (se necessário)

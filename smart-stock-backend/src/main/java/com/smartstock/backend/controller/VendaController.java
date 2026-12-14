@@ -3,6 +3,7 @@ package com.smartstock.backend.controller;
 import com.smartstock.backend.dto.VendaRequestDTO;
 import com.smartstock.backend.dto.VendaResponseDTO;
 import com.smartstock.backend.service.VendaService;
+import com.smartstock.backend.dto.VendaResumoDTO;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +35,11 @@ public class VendaController {
     @GetMapping
     public ResponseEntity<List<VendaResponseDTO>> listarTodas() {
         return ResponseEntity.ok(vendaService.listarTodas());
+    }
+
+    @GetMapping("/resumo")
+    public ResponseEntity<VendaResumoDTO> obterResumo() {
+        return ResponseEntity.ok(vendaService.obterResumoComercial());
     }
 
     @GetMapping("/{id}")

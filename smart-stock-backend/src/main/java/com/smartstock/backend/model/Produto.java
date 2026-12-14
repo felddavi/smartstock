@@ -26,9 +26,19 @@ public class Produto {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal preco;
 
+    @Column(name = "preco_custo", precision = 10, scale = 2)
+    private BigDecimal precoCusto;
+
+    @Column(name = "codigo_barras", length = 64)
+    private String codigoBarras;
+
     @Column(nullable = false)
     private Integer quantidade;
 
     @Column(nullable = false)
     private Integer estoqueMinimo;
+
+    public Produto(Long id, String nome, String categoria, BigDecimal preco, Integer quantidade, Integer estoqueMinimo) {
+        this(id, nome, categoria, preco, null, null, quantidade, estoqueMinimo);
+    }
 }

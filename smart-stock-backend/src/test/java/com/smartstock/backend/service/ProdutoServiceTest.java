@@ -112,6 +112,42 @@ class ProdutoServiceTest {
     }
 
     @Test
+    @DisplayName("Deve cadastrar produto com precoCusto e codigoBarras normalizando espaços")
+    void deveSalvarProdutoComPrecoCustoECodigoBarras() {
+        ProdutoRequestDTO dto = new ProdutoRequestDTO(
+                "SSD 1TB", "Armazenamento", new BigDecimal("399.90"),
+                new BigDecimal("260.00"), "  7891234567890  ", 12, 3
+        );
+
+        when(produtoRepository.save(any(Produto.class))).thenAnswer(invocation -> {
+            Produto p = invocation.getArgument(0);
+            p.setId(11L);
+            return p;
+        });
+
+        Produto salvo = produtoService.salvar(dto);
+
+        assertEquals(new BigDecimal("260.00"), salvo.getPrecoCusto());
+        assertEquals("7891234567890", salvo.getCodigoBarras());
+    }
+
+    @Test
+    @DisplayName("Deve normalizar codigoBarras em branco para null ao salvar")
+    void deveNormalizarCodigoBarrasEmBrancoParaNull() {
+        ProdutoRequestDTO dto = new ProdutoRequestDTO(
+                "Cabo SATA", "Cabos", new BigDecimal("19.90"),
+                BigDecimal.ZERO, "   ", 20, 5
+        );
+
+        when(produtoRepository.save(any(Produto.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Produto salvo = produtoService.salvar(dto);
+
+        assertEquals(BigDecimal.ZERO, salvo.getPrecoCusto());
+        assertNull(salvo.getCodigoBarras());
+    }
+
+    @Test
     @DisplayName("Deve atualizar produto existente com sucesso")
     void deveAtualizarProdutoExistente() {
         Produto existente = new Produto(1L, "Mouse Antigo", "Periféricos", new BigDecimal("40.00"), 10, 2);
@@ -129,6 +165,26 @@ class ProdutoServiceTest {
         assertEquals(new BigDecimal("60.00"), atualizado.get().getPreco());
         assertEquals(12, atualizado.get().getQuantidade());
         assertEquals(4, atualizado.get().getEstoqueMinimo());
+        verify(produtoRepository).save(existente);
+    }
+
+    @Test
+    @DisplayName("Deve atualizar precoCusto e codigoBarras de produto existente")
+    void deveAtualizarPrecoCustoECodigoBarras() {
+        Produto existente = new Produto(1L, "Mouse Antigo", "Periféricos", new BigDecimal("40.00"), 10, 2);
+        ProdutoRequestDTO dto = new ProdutoRequestDTO(
+                "Mouse Novo", "Periféricos", new BigDecimal("60.00"),
+                new BigDecimal("35.50"), "SKU-MOUSE-01", 12, 4
+        );
+
+        when(produtoRepository.findById(1L)).thenReturn(Optional.of(existente));
+        when(produtoRepository.save(any(Produto.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Optional<Produto> atualizado = produtoService.atualizar(1L, dto);
+
+        assertTrue(atualizado.isPresent());
+        assertEquals(new BigDecimal("35.50"), atualizado.get().getPrecoCusto());
+        assertEquals("SKU-MOUSE-01", atualizado.get().getCodigoBarras());
         verify(produtoRepository).save(existente);
     }
 

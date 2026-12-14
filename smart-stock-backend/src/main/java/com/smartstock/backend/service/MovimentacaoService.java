@@ -1,5 +1,6 @@
 package com.smartstock.backend.service;
 
+import com.smartstock.backend.dto.MovimentacaoResponseDTO;
 import com.smartstock.backend.model.Movimentacao;
 import com.smartstock.backend.model.Produto;
 import com.smartstock.backend.model.enums.TipoMovimentacao;
@@ -23,7 +24,7 @@ public class MovimentacaoService {
     }
 
     @Transactional
-    public Movimentacao registrarMovimentacao(Long produtoId, TipoMovimentacao tipo, Integer quantidade,
+    public MovimentacaoResponseDTO registrarMovimentacao(Long produtoId, TipoMovimentacao tipo, Integer quantidade,
             String motivo) {
 
         // 1. Busca o produto ou lança erro se não existir
@@ -59,16 +60,18 @@ public class MovimentacaoService {
         movimentacao.setQuantidade(quantidade);
         movimentacao.setMotivo(motivo);
 
-        return movimentacaoRepository.save(movimentacao);
+        return MovimentacaoResponseDTO.from(movimentacaoRepository.save(movimentacao));
     }
 
     // Listar todo o histórico do mais recente para o mais antigo
-    public List<Movimentacao> listarHistorico() {
-        return movimentacaoRepository.findAllByOrderByDataHoraDesc();
+    public List<MovimentacaoResponseDTO> listarHistorico() {
+        return movimentacaoRepository.findAllByOrderByDataHoraDesc()
+                .stream().map(MovimentacaoResponseDTO::from).toList();
     }
 
     // Listar histórico de um produto específico
-    public List<Movimentacao> listarHistoricoPorProduto(Long produtoId) {
-        return movimentacaoRepository.findByProdutoId(produtoId);
+    public List<MovimentacaoResponseDTO> listarHistoricoPorProduto(Long produtoId) {
+        return movimentacaoRepository.findByProdutoId(produtoId)
+                .stream().map(MovimentacaoResponseDTO::from).toList();
     }
 }

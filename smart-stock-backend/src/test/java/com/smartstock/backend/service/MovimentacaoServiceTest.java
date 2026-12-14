@@ -1,5 +1,6 @@
 package com.smartstock.backend.service;
 
+import com.smartstock.backend.dto.MovimentacaoResponseDTO;
 import com.smartstock.backend.model.Movimentacao;
 import com.smartstock.backend.model.Produto;
 import com.smartstock.backend.model.enums.TipoMovimentacao;
@@ -46,15 +47,15 @@ class MovimentacaoServiceTest {
             return m;
         });
 
-        Movimentacao mov = movimentacaoService.registrarMovimentacao(
+        MovimentacaoResponseDTO mov = movimentacaoService.registrarMovimentacao(
                 1L, TipoMovimentacao.ENTRADA_REPOSICAO, 5, "Chegada de lote fornecedor"
         );
 
         assertNotNull(mov);
-        assertEquals(50L, mov.getId());
-        assertEquals(TipoMovimentacao.ENTRADA_REPOSICAO, mov.getTipoMovimentacao());
-        assertEquals(5, mov.getQuantidade());
-        assertEquals("Chegada de lote fornecedor", mov.getMotivo());
+        assertEquals(50L, mov.id());
+        assertEquals(TipoMovimentacao.ENTRADA_REPOSICAO, mov.tipo());
+        assertEquals(5, mov.quantidade());
+        assertEquals("Chegada de lote fornecedor", mov.motivo());
 
         // Verifica atualização no saldo do produto: 10 + 5 = 15
         assertEquals(15, produto.getQuantidade());
@@ -69,7 +70,7 @@ class MovimentacaoServiceTest {
         when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
         when(movimentacaoRepository.save(any(Movimentacao.class))).thenAnswer(i -> i.getArgument(0));
 
-        Movimentacao mov = movimentacaoService.registrarMovimentacao(
+        MovimentacaoResponseDTO mov = movimentacaoService.registrarMovimentacao(
                 1L, TipoMovimentacao.ENTRADA_DEVOLUCAO, 2, "Devolução de cliente"
         );
 
@@ -86,7 +87,7 @@ class MovimentacaoServiceTest {
         when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
         when(movimentacaoRepository.save(any(Movimentacao.class))).thenAnswer(i -> i.getArgument(0));
 
-        Movimentacao mov = movimentacaoService.registrarMovimentacao(
+        MovimentacaoResponseDTO mov = movimentacaoService.registrarMovimentacao(
                 1L, TipoMovimentacao.SAIDA_VENDA, 2, "Venda balcão"
         );
 
@@ -103,7 +104,7 @@ class MovimentacaoServiceTest {
         when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
         when(movimentacaoRepository.save(any(Movimentacao.class))).thenAnswer(i -> i.getArgument(0));
 
-        Movimentacao mov = movimentacaoService.registrarMovimentacao(
+        MovimentacaoResponseDTO mov = movimentacaoService.registrarMovimentacao(
                 1L, TipoMovimentacao.SAIDA_AVARIA, 3, "Item danificado na prateleira"
         );
 
@@ -120,7 +121,7 @@ class MovimentacaoServiceTest {
         when(produtoRepository.findById(1L)).thenReturn(Optional.of(produto));
         when(movimentacaoRepository.save(any(Movimentacao.class))).thenAnswer(i -> i.getArgument(0));
 
-        Movimentacao mov = movimentacaoService.registrarMovimentacao(
+        MovimentacaoResponseDTO mov = movimentacaoService.registrarMovimentacao(
                 1L, TipoMovimentacao.SAIDA_VENDA, 5, "Zerando estoque"
         );
 
@@ -211,7 +212,7 @@ class MovimentacaoServiceTest {
         m2.setId(2L);
         when(movimentacaoRepository.findAllByOrderByDataHoraDesc()).thenReturn(List.of(m1, m2));
 
-        List<Movimentacao> historico = movimentacaoService.listarHistorico();
+        List<MovimentacaoResponseDTO> historico = movimentacaoService.listarHistorico();
 
         assertEquals(2, historico.size());
         verify(movimentacaoRepository).findAllByOrderByDataHoraDesc();
@@ -224,10 +225,10 @@ class MovimentacaoServiceTest {
         m.setId(10L);
         when(movimentacaoRepository.findByProdutoId(1L)).thenReturn(List.of(m));
 
-        List<Movimentacao> resultado = movimentacaoService.listarHistoricoPorProduto(1L);
+        List<MovimentacaoResponseDTO> resultado = movimentacaoService.listarHistoricoPorProduto(1L);
 
         assertEquals(1, resultado.size());
-        assertEquals(10L, resultado.get(0).getId());
+        assertEquals(10L, resultado.get(0).id());
         verify(movimentacaoRepository).findByProdutoId(1L);
     }
 }
