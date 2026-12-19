@@ -24,6 +24,12 @@ public class Venda {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "empresa_id", nullable = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Empresa empresa;
+
     @Column(name = "data_hora", nullable = false)
     private LocalDateTime dataHora;
 
@@ -39,6 +45,11 @@ public class Venda {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<ItemVenda> itens = new ArrayList<>();
+
+    public Venda(Long id, LocalDateTime dataHora, BigDecimal valorTotal,
+                 FormaPagamento formaPagamento, List<ItemVenda> itens) {
+        this(id, null, dataHora, valorTotal, formaPagamento, itens);
+    }
 
     @PrePersist
     public void prePersist() {

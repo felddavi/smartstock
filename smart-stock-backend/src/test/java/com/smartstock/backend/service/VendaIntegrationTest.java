@@ -4,12 +4,14 @@ import com.smartstock.backend.dto.ItemVendaDTO;
 import com.smartstock.backend.dto.VendaRequestDTO;
 import com.smartstock.backend.dto.VendaResponseDTO;
 import com.smartstock.backend.dto.VendaResumoDTO;
+import com.smartstock.backend.model.Empresa;
 import com.smartstock.backend.model.ItemVenda;
 import com.smartstock.backend.model.Movimentacao;
 import com.smartstock.backend.model.Produto;
 import com.smartstock.backend.model.Venda;
 import com.smartstock.backend.model.enums.FormaPagamento;
 import com.smartstock.backend.model.enums.TipoMovimentacao;
+import com.smartstock.backend.repository.EmpresaRepository;
 import com.smartstock.backend.repository.ItemVendaRepository;
 import com.smartstock.backend.repository.MovimentacaoRepository;
 import com.smartstock.backend.repository.ProdutoRepository;
@@ -43,6 +45,11 @@ class VendaIntegrationTest {
         @Autowired
         private MovimentacaoRepository movimentacaoRepository;
 
+        @Autowired
+        private EmpresaRepository empresaRepository;
+
+        private Empresa empresaPadrao;
+
         @BeforeEach
         void setUp() {
                 // Limpa na ordem reversa das foreign keys para isolamento entre testes
@@ -50,16 +57,21 @@ class VendaIntegrationTest {
                 itemVendaRepository.deleteAll();
                 vendaRepository.deleteAll();
                 produtoRepository.deleteAll();
+                empresaPadrao = empresaRepository.findFirstByOrderByIdAsc().orElseThrow();
+        }
+
+        private Produto salvarProduto(String nome, String categoria, BigDecimal preco, int quantidade, int estoqueMinimo) {
+                Produto produto = new Produto(null, nome, categoria, preco, quantidade, estoqueMinimo);
+                produto.setEmpresa(empresaPadrao);
+                return produtoRepository.save(produto);
         }
 
         @Test
         @DisplayName("Integração: Deve persistir venda física no banco H2, atualizar saldo e registrar movimentação em cascata")
         void deveRealizarVendaPersistindoDadosNoBancoEmMemoria() {
                 // Arrange: insere 2 produtos reais no banco H2
-                Produto teclado = produtoRepository.save(new Produto(
-                                null, "Teclado Mecânico RGB", "Periféricos", new BigDecimal("200.00"), 10, 2));
-                Produto mouse = produtoRepository.save(new Produto(
-                                null, "Mouse Gamer 16000DPI", "Periféricos", new BigDecimal("100.00"), 8, 2));
+                Produto teclado = salvarProduto("Teclado Mecânico RGB", "Periféricos", new BigDecimal("200.00"), 10, 2);
+                Produto mouse = salvarProduto("Mouse Gamer 16000DPI", "Periféricos", new BigDecimal("100.00"), 8, 2);
 
                 VendaRequestDTO request = new VendaRequestDTO(
                                 FormaPagamento.CARTAO_DEBITO,
@@ -106,10 +118,8 @@ class VendaIntegrationTest {
         @DisplayName("Integração: Deve garantir rollback total no banco quando qualquer item falhar por saldo insuficiente")
         void deveGarantirRollbackIntegralNoBancoQuandoFalhar() {
                 // Arrange: Produto 1 com saldo suficiente, Produto 2 com saldo insuficiente
-                Produto p1 = produtoRepository.save(new Produto(
-                                null, "Monitor 144Hz", "Monitores", new BigDecimal("1000.00"), 5, 1));
-                Produto p2 = produtoRepository.save(new Produto(
-                                null, "Placa de Vídeo RTX", "Hardware", new BigDecimal("3000.00"), 1, 1));
+                Produto p1 = salvarProduto("Monitor 144Hz", "Monitores", new BigDecimal("1000.00"), 5, 1);
+                Produto p2 = salvarProduto("Placa de Vídeo RTX", "Hardware", new BigDecimal("3000.00"), 1, 1);
 
                 VendaRequestDTO requestInvalido = new VendaRequestDTO(
                                 FormaPagamento.DINHEIRO,
@@ -140,10 +150,8 @@ class VendaIntegrationTest {
         @DisplayName("Integração: Deve consultar vendas com itens e calcular resumo comercial no banco H2")
         void deveConsultarVendasEResumoComercialNoBanco() {
                 // Arrange: insere produtos no banco H2
-                Produto teclado = produtoRepository.save(new Produto(
-                                null, "Teclado Mecânico", "Periféricos", new BigDecimal("200.00"), 10, 2));
-                Produto mouse = produtoRepository.save(new Produto(
-                                null, "Mouse Gamer", "Periféricos", new BigDecimal("100.00"), 10, 2));
+                Produto teclado = salvarProduto("Teclado Mecânico", "Periféricos", new BigDecimal("200.00"), 10, 2);
+                Produto mouse = salvarProduto("Mouse Gamer", "Periféricos", new BigDecimal("100.00"), 10, 2);
 
                 // Act: realiza 2 vendas reais com formas de pagamento distintas
                 vendaService.realizarVenda(new VendaRequestDTO(

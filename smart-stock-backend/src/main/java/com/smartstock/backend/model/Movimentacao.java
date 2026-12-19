@@ -4,7 +4,9 @@ import com.smartstock.backend.model.enums.TipoMovimentacao;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import java.time.LocalDateTime;
 
 @Entity
@@ -18,6 +20,12 @@ public class Movimentacao {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "empresa_id", nullable = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Empresa empresa;
 
     @ManyToOne
     @JoinColumn(name = "produto_id", nullable = false)
@@ -35,6 +43,11 @@ public class Movimentacao {
 
     @Column(name = "data_hora", nullable = false)
     private LocalDateTime dataHora;
+
+    public Movimentacao(Long id, Produto produto, TipoMovimentacao tipoMovimentacao,
+                        Integer quantidade, String motivo, LocalDateTime dataHora) {
+        this(id, null, produto, tipoMovimentacao, quantidade, motivo, dataHora);
+    }
 
     @PrePersist
     public void prePersist() {

@@ -1,7 +1,9 @@
 package com.smartstock.backend.service;
 
 import com.smartstock.backend.dto.ProdutoRequestDTO;
+import com.smartstock.backend.model.Empresa;
 import com.smartstock.backend.model.Produto;
+import com.smartstock.backend.repository.EmpresaRepository;
 import com.smartstock.backend.repository.ProdutoRepository;
 import org.springframework.stereotype.Service;
 
@@ -12,9 +14,11 @@ import java.util.Optional;
 public class ProdutoService {
 
     private final ProdutoRepository produtoRepository;
+    private final EmpresaRepository empresaRepository;
 
-    public ProdutoService(ProdutoRepository produtoRepository) {
+    public ProdutoService(ProdutoRepository produtoRepository, EmpresaRepository empresaRepository) {
         this.produtoRepository = produtoRepository;
+        this.empresaRepository = empresaRepository;
     }
 
     // Listar todos os produtos ou buscar por nome se houver filtro
@@ -34,6 +38,9 @@ public class ProdutoService {
     public Produto salvar(ProdutoRequestDTO dto) {
         Produto produto = new Produto();
         aplicarDados(produto, dto);
+        if (produto.getEmpresa() == null) {
+            produto.setEmpresa(resolverEmpresaPadrao());
+        }
         return produtoRepository.save(produto);
     }
 
@@ -64,7 +71,16 @@ public class ProdutoService {
 
     // Sobrecarga para salvar entidade diretamente (se necessário)
     public Produto salvar(Produto produto) {
+        if (produto.getEmpresa() == null) {
+            produto.setEmpresa(resolverEmpresaPadrao());
+        }
         return produtoRepository.save(produto);
+    }
+
+    // TODO(E2.3): substituir por TenantContext
+    private Empresa resolverEmpresaPadrao() {
+        return empresaRepository.findFirstByOrderByIdAsc()
+                .orElseThrow(() -> new RuntimeException("Nenhuma empresa padrão configurada."));
     }
 
     // Deletar um produto

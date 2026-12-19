@@ -115,6 +115,7 @@ public class VendaService {
             venda.adicionarItem(itemVenda);
         }
 
+        venda.setEmpresa(produtosCarregados.values().iterator().next().getEmpresa());
         venda.setFormaPagamento(dto.formaPagamento());
         venda.setValorTotal(valorTotalVenda);
 
@@ -124,6 +125,7 @@ public class VendaService {
         // 4. Registra as movimentações históricas de SAIDA_VENDA para auditoria
         for (ItemVenda itemVenda : vendaSalva.getItens()) {
             Movimentacao mov = new Movimentacao();
+            mov.setEmpresa(itemVenda.getProduto().getEmpresa());
             mov.setProduto(itemVenda.getProduto());
             mov.setTipoMovimentacao(TipoMovimentacao.SAIDA_VENDA);
             mov.setQuantidade(itemVenda.getQuantidade());

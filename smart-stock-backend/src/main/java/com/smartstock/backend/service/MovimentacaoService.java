@@ -55,6 +55,7 @@ public class MovimentacaoService {
         // dataHora não precisa ser setada manualmente: o @PrePersist da entidade já
         // cuida disso
         Movimentacao movimentacao = new Movimentacao();
+        movimentacao.setEmpresa(produto.getEmpresa());
         movimentacao.setProduto(produto);
         movimentacao.setTipoMovimentacao(tipo);
         movimentacao.setQuantidade(quantidade);

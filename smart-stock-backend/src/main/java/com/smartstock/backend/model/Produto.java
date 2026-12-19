@@ -3,7 +3,9 @@ package com.smartstock.backend.model;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import java.math.BigDecimal;
 
 @Entity
@@ -16,6 +18,12 @@ public class Produto {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "empresa_id", nullable = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Empresa empresa;
 
     @Column(nullable = false, length = 100)
     private String nome;
@@ -39,6 +47,11 @@ public class Produto {
     private Integer estoqueMinimo;
 
     public Produto(Long id, String nome, String categoria, BigDecimal preco, Integer quantidade, Integer estoqueMinimo) {
-        this(id, nome, categoria, preco, null, null, quantidade, estoqueMinimo);
+        this(id, null, nome, categoria, preco, null, null, quantidade, estoqueMinimo);
+    }
+
+    public Produto(Long id, String nome, String categoria, BigDecimal preco, BigDecimal precoCusto,
+                   String codigoBarras, Integer quantidade, Integer estoqueMinimo) {
+        this(id, null, nome, categoria, preco, precoCusto, codigoBarras, quantidade, estoqueMinimo);
     }
 }

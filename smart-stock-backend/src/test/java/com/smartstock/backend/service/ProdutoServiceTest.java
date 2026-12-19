@@ -1,7 +1,9 @@
 package com.smartstock.backend.service;
 
 import com.smartstock.backend.dto.ProdutoRequestDTO;
+import com.smartstock.backend.model.Empresa;
 import com.smartstock.backend.model.Produto;
+import com.smartstock.backend.repository.EmpresaRepository;
 import com.smartstock.backend.repository.ProdutoRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,8 +27,19 @@ class ProdutoServiceTest {
     @Mock
     private ProdutoRepository produtoRepository;
 
+    @Mock
+    private EmpresaRepository empresaRepository;
+
     @InjectMocks
     private ProdutoService produtoService;
+
+    private Empresa criarEmpresaPadrao() {
+        Empresa empresa = new Empresa();
+        empresa.setId(1L);
+        empresa.setNome("Loja Padrão");
+        empresa.setSlug("loja-padrao");
+        return empresa;
+    }
 
     @Test
     @DisplayName("Deve listar todos os produtos quando nome for nulo ou vazio")
@@ -89,6 +102,7 @@ class ProdutoServiceTest {
                 "Headset Gamer", "Áudio", new BigDecimal("250.00"), 15, 3
         );
 
+        when(empresaRepository.findFirstByOrderByIdAsc()).thenReturn(Optional.of(criarEmpresaPadrao()));
         when(produtoRepository.save(any(Produto.class))).thenAnswer(invocation -> {
             Produto p = invocation.getArgument(0);
             p.setId(10L);
@@ -119,6 +133,7 @@ class ProdutoServiceTest {
                 new BigDecimal("260.00"), "  7891234567890  ", 12, 3
         );
 
+        when(empresaRepository.findFirstByOrderByIdAsc()).thenReturn(Optional.of(criarEmpresaPadrao()));
         when(produtoRepository.save(any(Produto.class))).thenAnswer(invocation -> {
             Produto p = invocation.getArgument(0);
             p.setId(11L);
@@ -139,6 +154,7 @@ class ProdutoServiceTest {
                 BigDecimal.ZERO, "   ", 20, 5
         );
 
+        when(empresaRepository.findFirstByOrderByIdAsc()).thenReturn(Optional.of(criarEmpresaPadrao()));
         when(produtoRepository.save(any(Produto.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Produto salvo = produtoService.salvar(dto);
