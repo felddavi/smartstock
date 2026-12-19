@@ -4,12 +4,16 @@ import com.smartstock.backend.dto.MovimentacaoResponseDTO;
 import com.smartstock.backend.dto.ProdutoResponseDTO;
 import com.smartstock.backend.model.Produto;
 import com.smartstock.backend.model.enums.TipoMovimentacao;
+import com.smartstock.backend.security.SecurityConfig;
 import com.smartstock.backend.service.MovimentacaoService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -20,11 +24,13 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(MovimentacaoController.class)
+@Import(SecurityConfig.class)
 class MovimentacaoControllerTest {
 
     @Autowired
@@ -32,6 +38,22 @@ class MovimentacaoControllerTest {
 
     @MockitoBean
     private MovimentacaoService movimentacaoService;
+
+    private static SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor jwtAdmin() {
+        return jwt()
+                .jwt(j -> j.subject("1")
+                        .claim("empresaId", 1L)
+                        .claim("perfil", "ADMIN_LOJA")
+                        .claim("email", "admin@loja.com"))
+                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN_LOJA"));
+    }
+
+    @Test
+    @DisplayName("GET /api/movimentacoes - Deve retornar 401 Unauthorized sem token JWT")
+    void deveRetornar401SemAutenticacao() throws Exception {
+        mockMvc.perform(get("/api/movimentacoes"))
+                .andExpect(status().isUnauthorized());
+    }
 
     @Test
     @DisplayName("POST /api/movimentacoes - Deve retornar 201 Created quando movimentação for registrada com sucesso")
@@ -55,6 +77,7 @@ class MovimentacaoControllerTest {
                 """;
 
         mockMvc.perform(post("/api/movimentacoes")
+                        .with(jwtAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonRequest))
                 .andExpect(status().isCreated())
@@ -82,6 +105,7 @@ class MovimentacaoControllerTest {
                 """;
 
         mockMvc.perform(post("/api/movimentacoes")
+                        .with(jwtAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonRequest))
                 .andExpect(status().isBadRequest())
@@ -98,7 +122,7 @@ class MovimentacaoControllerTest {
 
         when(movimentacaoService.listarHistorico()).thenReturn(List.of(mov));
 
-        mockMvc.perform(get("/api/movimentacoes"))
+        mockMvc.perform(get("/api/movimentacoes").with(jwtAdmin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[0].tipo").value("ENTRADA_REPOSICAO"))
@@ -116,7 +140,7 @@ class MovimentacaoControllerTest {
 
         when(movimentacaoService.listarHistoricoPorProduto(2L)).thenReturn(List.of(mov));
 
-        mockMvc.perform(get("/api/movimentacoes/produto/2"))
+        mockMvc.perform(get("/api/movimentacoes/produto/2").with(jwtAdmin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(5))
                 .andExpect(jsonPath("$[0].produto.id").value(2))

@@ -6,7 +6,7 @@
 
 ---
 
-- [ ] **E2.1. Migration Multi-Tenant Segura (`Empresa`, `Usuario` e `empresa_id` preservando dados legados)**
+- [x] **E2.1. Migration Multi-Tenant Segura (`Empresa`, `Usuario` e `empresa_id` preservando dados legados)**
   - **Objetivo:** Criar tabelas `empresas` e `usuarios` e adicionar `empresa_id` em `produtos`, `movimentacoes` e `vendas` sem perda de dados, promovendo `UNIQUE(empresa_id, codigo_barras)`.
   - **Arquivos prováveis:** `V4__empresas_usuarios_multitenant.sql`, `Empresa.java`, `Usuario.java`, `PerfilUsuario.java`, `Produto.java`, `Movimentacao.java`, `Venda.java`, `EmpresaRepository.java`, `UsuarioRepository.java`.
   - **Dependência:** Etapa 1 concluída.
@@ -15,7 +15,7 @@
     - Sequência segura na migration: cria `empresas` → insere empresa padrão para registros legados → adiciona `empresa_id` *nullable* → faz `UPDATE` nos registros existentes → aplica `NOT NULL`, FK, índices `(empresa_id, ...)` e `UNIQUE(empresa_id, codigo_barras)`.
     - `.\mvnw.cmd test` compila e aplica a migration sem erro no H2 (`MODE=MySQL`).
 
-- [ ] **E2.2. Configurar Spring Security + Nimbus JWT (`oauth2-resource-server`) e `TenantContext`**
+- [x] **E2.2. Configurar Spring Security + Nimbus JWT (`oauth2-resource-server`) e `TenantContext`**
   - **Objetivo:** Adicionar `spring-boot-starter-security`, `spring-boot-starter-oauth2-resource-server` e `spring-security-test` (dependências exigem aprovação), configurar JWT stateless com BCrypt e extrair `empresaId` exclusivamente do token validado.
   - **Arquivos prováveis:** `smart-stock-backend/pom.xml`, `SecurityConfig.java`, `JwtService.java`, `TenantContext.java`, `AuthController.java`, `AuthService.java`, `AuthDTOs`, `application.properties`, `.env.example`.
   - **Dependência:** Depende de **E2.1**.

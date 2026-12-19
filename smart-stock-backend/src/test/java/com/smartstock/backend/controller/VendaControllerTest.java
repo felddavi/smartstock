@@ -6,12 +6,16 @@ import com.smartstock.backend.dto.VendaRequestDTO;
 import com.smartstock.backend.dto.VendaResponseDTO;
 import com.smartstock.backend.dto.VendaResumoDTO;
 import com.smartstock.backend.model.enums.FormaPagamento;
+import com.smartstock.backend.security.SecurityConfig;
 import com.smartstock.backend.service.VendaService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -23,11 +27,13 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(VendaController.class)
+@Import(SecurityConfig.class)
 class VendaControllerTest {
 
     @Autowired
@@ -35,6 +41,22 @@ class VendaControllerTest {
 
     @MockitoBean
     private VendaService vendaService;
+
+    private static SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor jwtAdmin() {
+        return jwt()
+                .jwt(j -> j.subject("1")
+                        .claim("empresaId", 1L)
+                        .claim("perfil", "ADMIN_LOJA")
+                        .claim("email", "admin@loja.com"))
+                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN_LOJA"));
+    }
+
+    @Test
+    @DisplayName("GET /api/vendas - Deve retornar 401 Unauthorized sem token JWT")
+    void deveRetornar401SemAutenticacao() throws Exception {
+        mockMvc.perform(get("/api/vendas"))
+                .andExpect(status().isUnauthorized());
+    }
 
     @Test
     @DisplayName("POST /api/vendas - Deve retornar 201 Created quando a venda for válida")
@@ -61,6 +83,7 @@ class VendaControllerTest {
                 """;
 
         mockMvc.perform(post("/api/vendas")
+                        .with(jwtAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonRequest))
                 .andExpect(status().isCreated())
@@ -87,6 +110,7 @@ class VendaControllerTest {
                 """;
 
         mockMvc.perform(post("/api/vendas")
+                        .with(jwtAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonRequest))
                 .andExpect(status().isBadRequest())
@@ -106,7 +130,7 @@ class VendaControllerTest {
 
         when(vendaService.listarTodas()).thenReturn(List.of(responseDTO));
 
-        mockMvc.perform(get("/api/vendas"))
+        mockMvc.perform(get("/api/vendas").with(jwtAdmin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[0].valorTotal").value(100.00))
@@ -126,7 +150,7 @@ class VendaControllerTest {
 
         when(vendaService.buscarPorId(1L)).thenReturn(Optional.of(responseDTO));
 
-        mockMvc.perform(get("/api/vendas/1"))
+        mockMvc.perform(get("/api/vendas/1").with(jwtAdmin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.formaPagamento").value("CARTAO_CREDITO"));
@@ -137,7 +161,7 @@ class VendaControllerTest {
     void deveRetornar404AoBuscarVendaPorIdInexistente() throws Exception {
         when(vendaService.buscarPorId(99L)).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/api/vendas/99"))
+        mockMvc.perform(get("/api/vendas/99").with(jwtAdmin()))
                 .andExpect(status().isNotFound());
     }
 
@@ -153,6 +177,7 @@ class VendaControllerTest {
                 """;
 
         mockMvc.perform(post("/api/vendas")
+                        .with(jwtAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonSemFormaPagamento))
                 .andExpect(status().isBadRequest());
@@ -166,7 +191,7 @@ class VendaControllerTest {
         VendaResumoDTO resumo = new VendaResumoDTO(4L, new BigDecimal("500.00"), new BigDecimal("125.00"));
         when(vendaService.obterResumoComercial()).thenReturn(resumo);
 
-        mockMvc.perform(get("/api/vendas/resumo"))
+        mockMvc.perform(get("/api/vendas/resumo").with(jwtAdmin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.quantidadeVendas").value(4))
                 .andExpect(jsonPath("$.faturamentoTotal").value(500.00))
